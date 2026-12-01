@@ -24,5 +24,6 @@ Repositorio: `ivanflorido04-bot/Portfolio` (rama principal: `main`). Responde si
 ## Proyecto
 - El proyecto Astro vive en la raíz del repositorio.
 - Comandos: `npm install`, `npm run dev`, `npm run build` (salida en `dist/`), `npm run preview`.
-- Verifica con `npm run build` antes de hacer commit.
+- Verifica con `npm run check` (tipos) y `npm run build` antes de hacer commit.
+- Se publica en GitHub Pages (`base: '/Portfolio'`): las rutas internas usan `withBase()` de `src/utils/paths.ts`.
 - No se suben a Git: `dist/`, `.astro/`, `node_modules/`, `.env*` (ver `.gitignore`).
