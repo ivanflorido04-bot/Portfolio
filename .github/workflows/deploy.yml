@@ -1,0 +1,38 @@
+name: Deploy to GitHub Pages
+
+on:
+  # Se ejecuta en cada push a la rama main
+  push:
+    branches: [main]
+  # Permite lanzarlo a mano desde la pestaña Actions
+  workflow_dispatch:
+
+# Permisos mínimos para clonar el repo y publicar en Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout your repository using git
+        uses: actions/checkout@v7
+      - name: Install, build, and upload your site
+        uses: withastro/action@v6
+        # with:
+        #   path: .           # Ruta del proyecto Astro dentro del repo (opcional)
+        #   node-version: 24  # Versión de Node usada en el build (opcional)
+        #   package-manager: npm # Se detecta solo a partir del lockfile (opcional)
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
