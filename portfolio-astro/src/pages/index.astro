@@ -1,0 +1,18 @@
+---
+// Frontmatter: este JavaScript se ejecuta al construir la web, no en el navegador.
+const nombre = "Iván Florido";
+---
+
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{nombre} | Portafolio</title>
+	</head>
+	<body>
+		<h1>Hola, soy {nombre}</h1>
+		<p>Mi portafolio está en construcción. 🚧</p>
+	</body>
+</html>
