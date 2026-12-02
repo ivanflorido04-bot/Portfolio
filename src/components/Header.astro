@@ -1,13 +1,27 @@
 ---
+import ThemeToggle from "./ThemeToggle.astro";
 import { withBase } from "../utils/paths";
 
 // Enlaces de navegación como datos: añadir una página = añadir una línea.
-// En la Fase 4 se sumarán Sobre mí, Proyectos y Contacto.
-const links = [{ href: "/", label: "Inicio" }];
+const links = [
+	{ href: "/", label: "Inicio" },
+	{ href: "/sobre-mi", label: "Sobre mí" },
+	{ href: "/proyectos", label: "Proyectos" },
+	{ href: "/contacto", label: "Contacto" },
+];
 
 // Quitamos la barra final para comparar "/Portfolio" y "/Portfolio/" como iguales.
 const trimSlash = (path: string) => path.replace(/\/$/, "");
 const currentPath = trimSlash(Astro.url.pathname);
+
+// "page" = estás en esa página exacta. "true" = estás DENTRO de esa sección
+// (por ejemplo, en /proyectos/portfolio, el enlace Proyectos se marca).
+const estado = (href: string) => {
+	const destino = trimSlash(withBase(href));
+	if (destino === currentPath) return "page";
+	if (href !== "/" && currentPath.startsWith(`${destino}/`)) return "true";
+	return undefined;
+};
 ---
 
 <header class="site-header">
@@ -19,7 +33,7 @@ const currentPath = trimSlash(Astro.url.pathname);
 					<li>
 						<a
 							href={withBase(link.href)}
-							aria-current={trimSlash(withBase(link.href)) === currentPath ? "page" : undefined}
+							aria-current={estado(link.href)}
 						>
 							{link.label}
 						</a>
@@ -27,73 +41,100 @@ const currentPath = trimSlash(Astro.url.pathname);
 				))}
 			</ul>
 		</nav>
+		<div class="tema">
+			<ThemeToggle />
+		</div>
 	</div>
 </header>
 
 <style>
-	/* Mobile-first: estos estilos son para pantallas pequeñas.
-	   La media query de abajo AÑADE cambios cuando hay más ancho. */
+	/* sticky: la barra se queda arriba al hacer scroll. El fondo es el color
+	   de la página al 85 % con un ligero desenfoque, para que el texto que
+	   pasa por debajo no se mezcle con los enlaces. */
 	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
 		border-bottom: 1px solid var(--color-border);
-		background-color: var(--color-surface);
+		background-color: color-mix(in srgb, var(--color-bg) 85%, transparent);
+		-webkit-backdrop-filter: blur(12px);
+		backdrop-filter: blur(12px);
 	}
 
+	/* flex-wrap: en móvil, si no cabe todo en una fila, el menú baja a una
+	   segunda línea en vez de desbordar la pantalla. */
 	.inner {
 		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--space-2);
+		flex-wrap: wrap;
+		row-gap: var(--space-2);
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
 		max-width: var(--content-max-width);
 		margin-inline: auto;
 		padding: var(--space-4) var(--gutter);
 	}
 
+	/* Orden en MÓVIL: fila 1 = nombre + interruptor; fila 2 = menú.
+	   "order" cambia el orden visual sin tocar el HTML (el lector de
+	   pantalla sigue el orden del HTML: nombre, menú, interruptor). */
+	.tema {
+		order: 1;
+		display: flex;
+		margin-left: auto;
+	}
+
+	nav {
+		order: 2;
+		flex-basis: 100%;
+	}
+
+	/* ESCRITORIO: todo en una fila = nombre … menú · interruptor */
+	@media (min-width: 48rem) {
+		nav {
+			order: 1;
+			flex-basis: auto;
+			margin-left: auto;
+		}
+
+		.tema {
+			order: 2;
+			margin-left: var(--space-2);
+		}
+	}
+
 	.brand {
-		font-size: var(--text-lg);
 		font-weight: var(--weight-bold);
+		letter-spacing: var(--tracking-tight);
 		color: var(--color-text);
 		text-decoration: none;
 	}
 
-	.brand:hover {
-		color: var(--color-primary);
-	}
-
 	ul {
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
+		gap: var(--space-4);
 		padding: 0;
 		list-style: none;
 	}
 
 	nav a {
-		display: block;
-		/* Zona táctil cómoda en móvil (≈ 40px de alto). */
-		padding: var(--space-2) var(--space-3);
-		border-radius: var(--radius-md);
 		font-size: var(--text-sm);
 		font-weight: var(--weight-semibold);
 		color: var(--color-text-muted);
 		text-decoration: none;
+		transition: color var(--duration-fast) var(--ease-out);
 	}
 
 	nav a:hover {
 		color: var(--color-text);
-		background-color: var(--color-bg);
 	}
 
-	/* Selector de atributo: estilamos según el ESTADO accesible, no con una
-	   clase extra. Si el HTML es correcto, el estilo también lo es. */
-	nav a[aria-current="page"] {
-		color: var(--color-primary);
-	}
-
-	@media (min-width: 40rem) {
-		.inner {
-			flex-direction: row;
-			align-items: center;
-			justify-content: space-between;
-		}
+	/* Página actual: subrayado fino, recurso clásico del diseño editorial.
+	   Selector de atributo: estilamos según el ESTADO accesible. */
+	nav a[aria-current] {
+		color: var(--color-text);
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.5em;
 	}
 </style>

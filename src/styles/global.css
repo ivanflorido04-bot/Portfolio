@@ -15,22 +15,25 @@
    valores "mágicos" (#1a1a1a, 17px...). Cambiar un token = cambiar toda la web.
    -------------------------------------------------------------------------- */
 :root {
-	/* Indica al navegador que soportamos ambos temas: así adapta también
-	   scrollbars, inputs y otros controles nativos. */
+	/* color-scheme decide qué valor usa cada light-dark() de abajo.
+	   "light dark" = seguir la preferencia del sistema operativo. Además,
+	   adapta scrollbars, inputs y otros controles nativos. */
 	color-scheme: light dark;
 
-	/* --- Color (modo claro por defecto) ---
+	/* --- Color ---
+	   light-dark(CLARO, OSCURO): un solo token con sus dos valores. Así
+	   cada color se define una vez y no hay un bloque de modo oscuro
+	   duplicado que mantener sincronizado.
 	   Nombres SEMÁNTICOS (para qué sirve) y no descriptivos (qué color es):
-	   --color-text funciona en ambos temas; --color-negro no tendría sentido
-	   en modo oscuro. */
-	--color-bg: #fafaf9;
-	--color-surface: #ffffff;
-	--color-text: #1c1917;
-	--color-text-muted: #57534e;
-	--color-border: #e7e5e4;
-	--color-primary: #4338ca;
-	--color-primary-hover: #3730a3;
-	--color-focus: #2563eb;
+	   --color-text funciona en ambos temas; --color-negro no tendría sentido. */
+	--color-bg: light-dark(#fafaf9, #0c0a09);
+	--color-surface: light-dark(#ffffff, #1c1917);
+	--color-text: light-dark(#1c1917, #f5f5f4);
+	--color-text-muted: light-dark(#57534e, #a8a29e);
+	--color-border: light-dark(#e7e5e4, #292524);
+	--color-primary: light-dark(#4338ca, #a5b4fc);
+	--color-primary-hover: light-dark(#3730a3, #c7d2fe);
+	--color-focus: light-dark(#2563eb, #60a5fa);
 
 	/* --- Tipografía --- */
 	--font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -45,8 +48,19 @@
 	--text-2xl: 1.953rem; /* 31px */
 	--text-3xl: 2.441rem; /* 39px */
 
+	--text-4xl: clamp(2.5rem, 6vw, 4rem);
+	/* Titular de portada: crece con el ancho de la pantalla (fluido),
+	   entre 4rem en móvil y 9rem en pantallas grandes. */
+	--text-display: clamp(4rem, 16vw, 9rem);
+
+	--leading-display: 0.9;
 	--leading-tight: 1.2;
 	--leading-normal: 1.6;
+
+	/* Interletrado: los titulares grandes se ven mejor más apretados. */
+	--tracking-display: -0.045em;
+	--tracking-tight: -0.02em;
+	--tracking-wide: 0.08em;
 
 	--weight-normal: 400;
 	--weight-semibold: 600;
@@ -75,24 +89,46 @@
 	/* --- Foco accesible --- */
 	--focus-ring-width: 3px;
 	--focus-ring-offset: 2px;
+
+	/* --- Sombras --- */
+	--shadow-md: 0 12px 32px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.5));
+
+	/* --- Movimiento ---
+	   Estilo editorial: movimientos cortos y suaves, sin rebotes. */
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--duration-fast: 180ms;
+	--duration-slow: 700ms;
+	--duration-theme: 450ms;
 }
 
 /* -----------------------------------------------------------------------------
-   2. MODO OSCURO
-   Solo se redefinen tokens de COLOR. Como los componentes leen var(--color-*),
-   cambian de tema automáticamente sin tocar una sola línea de su CSS.
+   2. TEMAS (claro / oscuro)
+   El interruptor del header pone data-theme="light" o "dark" en <html>.
+   Solo cambiamos color-scheme: todos los light-dark() se recalculan solos.
+   Sin data-theme (por ejemplo, sin JavaScript), se sigue al sistema.
    -------------------------------------------------------------------------- */
-@media (prefers-color-scheme: dark) {
-	:root {
-		--color-bg: #0c0a09;
-		--color-surface: #1c1917;
-		--color-text: #f5f5f4;
-		--color-text-muted: #a8a29e;
-		--color-border: #292524;
-		--color-primary: #a5b4fc;
-		--color-primary-hover: #c7d2fe;
-		--color-focus: #60a5fa;
-	}
+:root[data-theme="light"] {
+	color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+}
+
+/* Transición progresiva del tema: el script añade esta clase SOLO durante el
+   cambio (~0.5 s), para que los colores se fundan en vez de saltar. No se deja
+   puesta siempre porque ralentizaría cualquier otro cambio de la página.
+   El interruptor se excluye: tiene su propia animación. */
+.cambiando-tema *:not(.interruptor, .interruptor *),
+.cambiando-tema *:not(.interruptor, .interruptor *)::before,
+.cambiando-tema *:not(.interruptor, .interruptor *)::after,
+.cambiando-tema {
+	transition:
+		background-color var(--duration-theme) var(--ease-out),
+		color var(--duration-theme) var(--ease-out),
+		border-color var(--duration-theme) var(--ease-out),
+		text-decoration-color var(--duration-theme) var(--ease-out),
+		box-shadow var(--duration-theme) var(--ease-out) !important;
 }
 
 /* -----------------------------------------------------------------------------
@@ -177,6 +213,9 @@ body {
 	   contenido (BaseLayout hace que <main> ocupe el espacio sobrante). */
 	min-height: 100vh;
 	min-height: 100dvh;
+	/* Red de seguridad: nada puede crear scroll horizontal. "clip" (y no
+	   "hidden") no rompe el position: sticky del header. */
+	overflow-x: clip;
 	display: flex;
 	flex-direction: column;
 
@@ -194,6 +233,7 @@ h3,
 h4 {
 	line-height: var(--leading-tight);
 	font-weight: var(--weight-bold);
+	letter-spacing: var(--tracking-tight);
 }
 
 /* Mobile-first: tamaños pensados para móvil... */
@@ -251,4 +291,33 @@ a:hover {
 	outline: var(--focus-ring-width) solid var(--color-focus);
 	outline-offset: var(--focus-ring-offset);
 	border-radius: var(--radius-sm);
+}
+
+/* -----------------------------------------------------------------------------
+   5. UTILIDADES EDITORIALES
+   -------------------------------------------------------------------------- */
+
+/* Antetítulo: texto pequeño en mayúsculas que presenta una sección. */
+.eyebrow {
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
+	letter-spacing: var(--tracking-wide);
+	text-transform: uppercase;
+	color: var(--color-text-muted);
+}
+
+/* Entrada suave al cargar: sube 16px y aparece. Se aplica con class="aparecer"
+   y un retraso opcional con style="--retraso: 120ms". */
+@media (prefers-reduced-motion: no-preference) {
+	.aparecer {
+		animation: aparecer var(--duration-slow) var(--ease-out) both;
+		animation-delay: var(--retraso, 0ms);
+	}
+
+	@keyframes aparecer {
+		from {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+	}
 }

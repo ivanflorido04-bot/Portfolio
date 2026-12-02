@@ -1,0 +1,398 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { cv } from "../data/contacto";
+
+// Datos de la página: separados de la plantilla.
+const formacion = [
+	{ periodo: "2025 – actualidad", titulo: "CFGM Sistemas Microinformáticos y Redes", centro: "Centro Monlau" },
+	{ periodo: "2021 – 2025", titulo: "ESO", centro: "San Gabriel, Ripollet" },
+];
+
+const habilidades = [
+	{
+		categoria: "Sistemas y redes",
+		items: [
+			{ nombre: "Instalación de Windows y Linux", detalle: "Instalación y configuración de sistemas operativos Windows y distribuciones Linux desde cero." },
+			{ nombre: "Windows Server y Linux Server", detalle: "Administración básica de servidores: usuarios, permisos y servicios de red." },
+			{ nombre: "Redes locales", detalle: "Configuración de redes LAN: direccionamiento IP, cableado y conectividad entre equipos." },
+			{ nombre: "Montaje y mantenimiento de ordenadores", detalle: "Montaje de equipos por componentes, diagnóstico de averías y mantenimiento preventivo." },
+		],
+	},
+	{
+		categoria: "Desarrollo web",
+		items: [
+			{ nombre: "HTML", detalle: "Estructura semántica y accesible de páginas web." },
+			{ nombre: "CSS", detalle: "Diseño responsive mobile-first, Flexbox, variables CSS y modo oscuro." },
+			{ nombre: "JavaScript", detalle: "Lógica básica y trabajo con datos mediante arrays y objetos." },
+			{ nombre: "Astro", detalle: "Con Astro está hecho este portfolio: componentes, layouts y generación estática." },
+			{ nombre: "Git y GitHub", detalle: "Control de versiones y despliegue automático con GitHub Actions." },
+			{ nombre: "WordPress básico", detalle: "Creación y gestión de sitios web con WordPress." },
+		],
+	},
+	{
+		categoria: "Herramientas",
+		items: [
+			{ nombre: "Microsoft Office", detalle: "Word, Excel y PowerPoint para documentación y presentaciones." },
+		],
+	},
+	{
+		categoria: "Inteligencia artificial",
+		items: [
+			{ nombre: "ChatGPT", detalle: "Apoyo para estudiar conceptos y resolver dudas técnicas." },
+			{ nombre: "Claude", detalle: "Planificación y explicación paso a paso de proyectos de desarrollo." },
+			{ nombre: "Claude Code", detalle: "Agente de programación en la terminal, usado en GitHub Codespaces para este portfolio." },
+			{ nombre: "Cursor", detalle: "Editor de código con IA integrada, basado en VS Code." },
+			{ nombre: "Prompt engineering", detalle: "Instrucciones claras y con contexto para obtener mejores resultados de la IA." },
+		],
+	},
+	{
+		categoria: "Habilidades personales",
+		items: [
+			{ nombre: "Aprendizaje rápido", detalle: "Me adapto con rapidez a nuevas herramientas y entornos." },
+			{ nombre: "Organización", detalle: "Planifico mis tareas y mantengo el trabajo ordenado." },
+			{ nombre: "Creatividad", detalle: "Busco soluciones diferentes a los problemas." },
+			{ nombre: "Buena comunicación", detalle: "Explico ideas con claridad y escucho a los demás." },
+			{ nombre: "Trabajo en equipo", detalle: "Colaboro con otros para conseguir objetivos comunes." },
+			{ nombre: "Profesionalidad", detalle: "Cumplo plazos y cuido los detalles de mi trabajo." },
+			{ nombre: "Respeto", detalle: "Trato a compañeros y clientes con respeto y empatía." },
+		],
+	},
+];
+
+const idiomas = [
+	{ idioma: "Español", nivel: "Nativo" },
+	{ idioma: "Catalán", nivel: "Nativo" },
+	{ idioma: "Inglés", nivel: "B1+" },
+];
+---
+
+<BaseLayout title="Sobre mí" description="Iván Florido, estudiante de Sistemas Microinformáticos y Redes en Monlau.">
+	<header class="intro">
+		<p class="eyebrow aparecer">Sobre mí</p>
+		<h1 class="titulo aparecer" style="--retraso: 100ms">
+			Aprendo construyendo: sistemas, redes y web.
+		</h1>
+	</header>
+
+	<!-- Cada sección: número + título a la izquierda, contenido a la derecha -->
+	<section class="bloque" aria-labelledby="quien-soy">
+		<div class="cabecera">
+			<span class="numero">01</span>
+			<h2 id="quien-soy">Quién soy</h2>
+		</div>
+		<div class="contenido">
+			<p class="lead">
+				Soy estudiante de Sistemas Microinformáticos y Redes en Monlau y me apasiona la informática.
+				Me adapto con facilidad a nuevos entornos de trabajo y tengo ganas de aprender cada día.
+			</p>
+			<p>
+				Ahora mismo busco una empresa donde hacer las prácticas y ganar experiencia.
+				A futuro quiero estudiar el Grado Superior de Ciberseguridad y el Grado en Informática.
+			</p>
+			<a class="descargar" href={cv} download>Descargar CV en PDF <span aria-hidden="true">↓</span></a>
+		</div>
+	</section>
+
+	<section class="bloque" aria-labelledby="formacion">
+		<div class="cabecera">
+			<span class="numero">02</span>
+			<h2 id="formacion">Formación</h2>
+		</div>
+		<ul class="contenido filas filas-formacion">
+			{formacion.map((estudio) => (
+				<li>
+					<span class="dato">{estudio.periodo}</span>
+					<div>
+						<strong>{estudio.titulo}</strong>
+						<span class="secundario">{estudio.centro}</span>
+					</div>
+				</li>
+			))}
+		</ul>
+	</section>
+
+	<section class="bloque" aria-labelledby="habilidades">
+		<div class="cabecera">
+			<span class="numero">03</span>
+			<h2 id="habilidades">Habilidades</h2>
+		</div>
+		<div class="contenido">
+			<p class="pista">Pasa el cursor o toca una habilidad para ver más.</p>
+			{habilidades.map((grupo) => (
+				<div class="grupo">
+					<h3 class="eyebrow">{grupo.categoria}</h3>
+					<ul class="chips">
+						{grupo.items.map((item) => (
+							<li class="chip habilidad" tabindex="0">
+								{item.nombre}
+								<span class="detalle">{item.detalle}</span>
+							</li>
+						))}
+					</ul>
+				</div>
+			))}
+		</div>
+	</section>
+
+	<section class="bloque" aria-labelledby="idiomas">
+		<div class="cabecera">
+			<span class="numero">04</span>
+			<h2 id="idiomas">Idiomas</h2>
+		</div>
+		<ul class="contenido filas">
+			{idiomas.map((i) => (
+				<li>
+					<strong>{i.idioma}</strong>
+					<span class="dato">{i.nivel}</span>
+				</li>
+			))}
+		</ul>
+	</section>
+</BaseLayout>
+
+<script>
+	// Coloca cada tarjeta para que SIEMPRE quepa en la pantalla: por defecto
+	// alineada con su chip, pero desplazada si se saldría por un lado.
+	const MARGEN = 16;
+
+	const colocar = (habilidad: HTMLElement) => {
+		const detalle = habilidad.querySelector<HTMLElement>(".detalle");
+		if (!detalle) return;
+		const chip = habilidad.getBoundingClientRect();
+		const ancho = detalle.offsetWidth;
+		// clientWidth = ancho visible real. (window.innerWidth puede crecer en
+		// móvil si algo se desborda, y el cálculo se volvería circular.)
+		const pantalla = document.documentElement.clientWidth;
+		const maximo = pantalla - MARGEN - ancho;
+		// Math.min/Math.max "encierran" el valor entre MARGEN y maximo (clamp)
+		const izquierda = Math.max(MARGEN, Math.min(chip.left, maximo));
+		detalle.style.left = `${izquierda - chip.left}px`;
+	};
+
+	const habilidades = document.querySelectorAll<HTMLElement>(".habilidad");
+
+	// Las tarjetas cerradas también ocupan espacio (son invisibles, no
+	// inexistentes): las colocamos al cargar, cuando terminan de cargar las
+	// fuentes y al cambiar el tamaño de la ventana.
+	const colocarTodas = () => habilidades.forEach(colocar);
+	colocarTodas();
+	window.addEventListener("load", colocarTodas);
+	window.addEventListener("resize", () => requestAnimationFrame(colocarTodas));
+
+	habilidades.forEach((habilidad) => {
+		habilidad.addEventListener("pointerenter", () => colocar(habilidad));
+		habilidad.addEventListener("focusin", () => colocar(habilidad));
+		// Escape cierra la tarjeta abierta con teclado.
+		habilidad.addEventListener("keydown", (evento) => {
+			if (evento.key === "Escape") habilidad.blur();
+		});
+	});
+</script>
+
+<style>
+	/* --- Cabecera de la página --- */
+	.intro {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		padding-bottom: var(--space-12);
+	}
+
+	.titulo {
+		max-width: 18ch;
+		font-size: var(--text-4xl);
+		line-height: 1.05;
+		letter-spacing: var(--tracking-display);
+	}
+
+	/* --- Secciones numeradas --- */
+	.bloque {
+		display: grid;
+		gap: var(--space-6);
+		padding-block: var(--space-12);
+		border-top: 1px solid var(--color-border);
+	}
+
+	.cabecera {
+		display: flex;
+		align-items: baseline;
+		gap: var(--space-4);
+	}
+
+	.numero {
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+		color: var(--color-primary);
+	}
+
+	.contenido p + p {
+		margin-top: var(--space-4);
+	}
+
+	.lead {
+		font-size: var(--text-lg);
+		line-height: var(--leading-normal);
+	}
+
+	.descargar {
+		display: inline-block;
+		margin-top: var(--space-6);
+		padding-bottom: var(--space-1);
+		border-bottom: 2px solid var(--color-primary);
+		font-weight: var(--weight-semibold);
+		color: var(--color-text);
+		text-decoration: none;
+	}
+
+	/* Escritorio: dos columnas. El título se queda fijo (sticky) mientras
+	   lees el contenido de su sección: recurso típico del diseño editorial. */
+	@media (min-width: 48rem) {
+		.bloque {
+			grid-template-columns: 14rem 1fr;
+			gap: var(--space-12);
+		}
+
+		.cabecera {
+			flex-direction: column;
+			gap: var(--space-2);
+			position: sticky;
+			top: calc(var(--space-16) + var(--space-4)); /* debajo del header */
+			align-self: start;
+		}
+	}
+
+	/* --- Filas (formación e idiomas) --- */
+	.filas {
+		padding: 0;
+		list-style: none;
+	}
+
+	.filas li {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--space-4);
+		align-items: baseline;
+		padding-block: var(--space-4);
+		border-bottom: 1px solid var(--color-border);
+	}
+
+	.filas li:first-child {
+		padding-top: 0;
+	}
+
+	/* En formación: en móvil, el periodo encima del título; con más ancho,
+	   en su propia columna estrecha. */
+	.filas-formacion li {
+		grid-template-columns: 1fr;
+		gap: var(--space-1);
+	}
+
+	@media (min-width: 40rem) {
+		.filas-formacion li {
+			grid-template-columns: 9rem 1fr;
+			gap: var(--space-4);
+		}
+	}
+
+	.filas div {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.dato {
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+		color: var(--color-text-muted);
+	}
+
+	.secundario {
+		color: var(--color-text-muted);
+	}
+
+	/* --- Habilidades --- */
+	.pista {
+		margin-bottom: var(--space-8);
+		font-size: var(--text-sm);
+		color: var(--color-text-muted);
+	}
+
+	.grupo + .grupo {
+		margin-top: var(--space-8);
+	}
+
+	.grupo .eyebrow {
+		margin-bottom: var(--space-3);
+		font-size: 0.75rem;
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.chip {
+		padding: var(--space-2) var(--space-4);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-full);
+		font-size: var(--text-sm);
+	}
+
+	/* --- Habilidad interactiva (versión sutil) --- */
+	.habilidad {
+		/* relative: la tarjeta se coloca respecto a su chip.
+		   z-index: permite subir el chip activo por encima de los demás. */
+		position: relative;
+		z-index: 1;
+		cursor: default;
+		transition:
+			border-color var(--duration-fast) var(--ease-out),
+			background-color var(--duration-fast) var(--ease-out);
+	}
+
+	/* El chip activo sube por encima de sus hermanos (y su tarjeta con él):
+	   así la tarjeta nunca queda tapada por los chips de la fila de abajo. */
+	.habilidad:hover,
+	.habilidad:focus-within {
+		z-index: 20;
+		border-color: var(--color-text);
+		background-color: var(--color-surface);
+	}
+
+	.detalle {
+		position: absolute;
+		top: calc(100% + var(--space-2));
+		left: 0;
+		width: max-content;
+		max-width: min(18rem, calc(100vw - 2 * var(--space-4)));
+		padding: var(--space-3) var(--space-4);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-md);
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-md);
+		color: var(--color-text-muted);
+		line-height: var(--leading-normal);
+
+		/* Cerrada: invisible y 4px más arriba */
+		opacity: 0;
+		transform: translateY(-4px);
+		pointer-events: none;
+		transition:
+			opacity var(--duration-fast) var(--ease-out),
+			transform var(--duration-fast) var(--ease-out);
+	}
+
+	.habilidad:hover .detalle,
+	.habilidad:focus-within .detalle {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.detalle {
+			transform: none;
+		}
+	}
+</style>

@@ -30,6 +30,24 @@ const {
 		<meta name="generator" content={Astro.generator} />
 		<link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
 		<title>{title} | Iván Florido</title>
+
+		<!--
+			Anti-parpadeo: decide el tema ANTES de que se pinte la página.
+			is:inline = Astro lo deja tal cual dentro del HTML (no lo agrupa en un
+			archivo aparte que se cargaría más tarde). Si esperáramos a ese
+			archivo, verías un instante el tema equivocado (un "flash").
+		-->
+		<script is:inline>
+			(() => {
+				let guardado = null;
+				try {
+					guardado = localStorage.getItem("tema");
+				} catch {}
+				const sistemaOscuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
+				const tema = guardado === "light" || guardado === "dark" ? guardado : sistemaOscuro ? "dark" : "light";
+				document.documentElement.dataset.theme = tema;
+			})();
+		</script>
 	</head>
 	<body>
 		<Header />

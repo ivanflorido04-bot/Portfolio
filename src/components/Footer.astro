@@ -1,4 +1,6 @@
 ---
+import { github, linkedin } from "../data/contacto";
+
 // Se calcula en el build: el año se actualiza cada vez que se despliega la web.
 const year = new Date().getFullYear();
 ---
@@ -6,8 +8,9 @@ const year = new Date().getFullYear();
 <footer class="site-footer">
 	<div class="inner">
 		<p>© {year} Iván Florido</p>
-		<p>
-			<a href="https://github.com/ivanflorido04-bot" rel="noopener noreferrer" target="_blank">GitHub</a>
+		<p class="redes">
+			<a href={linkedin} rel="noopener noreferrer" target="_blank">LinkedIn</a>
+			<a href={github} rel="noopener noreferrer" target="_blank">GitHub</a>
 		</p>
 	</div>
 </footer>
@@ -15,7 +18,6 @@ const year = new Date().getFullYear();
 <style>
 	.site-footer {
 		border-top: 1px solid var(--color-border);
-		background-color: var(--color-surface);
 		color: var(--color-text-muted);
 		font-size: var(--text-sm);
 	}
@@ -30,6 +32,11 @@ const year = new Date().getFullYear();
 		margin-inline: auto;
 		padding: var(--space-6) var(--gutter);
 		text-align: center;
+	}
+
+	.redes {
+		display: flex;
+		gap: var(--space-4);
 	}
 
 	a {

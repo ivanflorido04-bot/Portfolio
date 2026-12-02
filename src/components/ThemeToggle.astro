@@ -1,0 +1,265 @@
+---
+// Interruptor de tema claro/oscuro con estética de cristal líquido.
+// No guarda estado propio: lee y escribe data-theme en <html>, que es la
+// ÚNICA fuente de verdad del tema (la pone el script anti-parpadeo del head).
+---
+
+<!--
+	role="switch" + aria-checked: los lectores de pantalla lo anuncian como un
+	interruptor "activado/desactivado". Al ser un <button>, ya funciona con
+	teclado (Tab para llegar, Enter o Espacio para pulsar).
+-->
+<button class="interruptor" type="button" role="switch" aria-checked="false" aria-label="Modo oscuro" data-interruptor-tema>
+	<span class="pista" aria-hidden="true">
+		<svg class="icono sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+			<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"></circle>
+			<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+		</svg>
+		<svg class="icono luna" viewBox="0 0 24 24" fill="currentColor">
+			<path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"></path>
+		</svg>
+		<span class="selector"></span>
+	</span>
+</button>
+
+<script>
+	const CLAVE = "tema";
+	const raiz = document.documentElement;
+	const botones = document.querySelectorAll<HTMLButtonElement>("[data-interruptor-tema]");
+	const sistemaOscuro = window.matchMedia("(prefers-color-scheme: dark)");
+	const reducirMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+	type Tema = "light" | "dark";
+	const temaActual = (): Tema => (raiz.dataset.theme === "dark" ? "dark" : "light");
+
+	// El interruptor refleja el tema real (para los lectores de pantalla).
+	const sincronizar = () => {
+		const oscuro = temaActual() === "dark";
+		botones.forEach((boton) => boton.setAttribute("aria-checked", String(oscuro)));
+	};
+
+	let temporizador: number | undefined;
+
+	const aplicar = (tema: Tema) => {
+		// Con movimiento reducido: cambio instantáneo, sin fundido.
+		if (!reducirMovimiento.matches) {
+			raiz.classList.add("cambiando-tema");
+			window.clearTimeout(temporizador);
+			temporizador = window.setTimeout(() => raiz.classList.remove("cambiando-tema"), 500);
+		}
+		raiz.dataset.theme = tema;
+		sincronizar();
+	};
+
+	const leerGuardado = (): string | null => {
+		try {
+			return localStorage.getItem(CLAVE);
+		} catch {
+			return null; // modo privado o almacenamiento bloqueado
+		}
+	};
+
+	botones.forEach((boton) => {
+		boton.addEventListener("click", () => {
+			const nuevo: Tema = temaActual() === "dark" ? "light" : "dark";
+			aplicar(nuevo);
+			try {
+				localStorage.setItem(CLAVE, nuevo); // recordar para la próxima visita
+			} catch {}
+		});
+	});
+
+	// Si el usuario nunca ha elegido, seguimos al sistema también en directo
+	// (por ejemplo, cuando el móvil pasa a modo oscuro al anochecer).
+	sistemaOscuro.addEventListener("change", (evento) => {
+		if (!leerGuardado()) aplicar(evento.matches ? "dark" : "light");
+	});
+
+	sincronizar();
+</script>
+
+<style>
+	/* Variables propias del componente: cada una con su valor claro y oscuro */
+	.interruptor {
+		--pista-fondo: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07));
+		--pista-borde: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.14));
+		--pista-hundido: light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.5));
+		--pista-reflejo: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.06));
+		--cristal-brillo: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.4));
+		--cristal-cuerpo: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.08));
+		--cristal-borde: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.28));
+		--cristal-sombra: light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.55));
+		--cristal-aura: light-dark(transparent, rgb(165 180 252 / 0.35));
+		--icono-activo: var(--color-text);
+		--icono-inactivo: var(--color-text-muted);
+
+		/* Medidas: la pista y el selector, y cuánto se desplaza */
+		--ancho: 68px;
+		--alto: 36px;
+		--hueco: 3px;
+		--selector: 28px;
+		--recorrido: calc(var(--ancho) - 2px - 2 * var(--hueco) - var(--selector));
+
+		/* Curva con un rebote mínimo: natural, no exagerado */
+		--muelle: cubic-bezier(0.34, 1.25, 0.64, 1);
+
+		display: inline-flex;
+		padding: 0;
+		border: none;
+		border-radius: var(--radius-full);
+		background: none;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent; /* sin destello azul al tocar en móvil */
+	}
+
+	/* Sin JavaScript (no hay data-theme) el botón no sirve: lo ocultamos */
+	:global(:root:not([data-theme])) .interruptor {
+		display: none;
+	}
+
+	.pista {
+		position: relative;
+		width: var(--ancho);
+		height: var(--alto);
+		border: 1px solid var(--pista-borde);
+		border-radius: var(--radius-full);
+		background-color: var(--pista-fondo);
+		-webkit-backdrop-filter: blur(12px) saturate(160%);
+		backdrop-filter: blur(12px) saturate(160%);
+		box-shadow:
+			inset 0 1px 2px var(--pista-hundido), /* profundidad: la pista está "hundida" */
+			0 1px 0 var(--pista-reflejo); /* reflejo de luz en el borde inferior */
+	}
+
+	/* --- Iconos --- */
+	.icono {
+		position: absolute;
+		top: 50%;
+		width: 16px;
+		height: 16px;
+		margin-top: -8px;
+		transition:
+			opacity 400ms var(--ease-out),
+			scale 400ms var(--ease-out),
+			rotate 600ms var(--ease-out),
+			color 400ms var(--ease-out),
+			filter 400ms var(--ease-out);
+	}
+
+	/* Centrados bajo cada posición del selector */
+	.sol {
+		left: calc(var(--hueco) + var(--selector) / 2 - 8px);
+	}
+
+	.luna {
+		left: calc(var(--hueco) + var(--recorrido) + var(--selector) / 2 - 8px);
+	}
+
+	/* Estado CLARO: sol activo, luna atenuada y algo girada */
+	.sol {
+		color: var(--icono-activo);
+		opacity: 1;
+		scale: 1;
+		rotate: 0deg;
+	}
+
+	.luna {
+		color: var(--icono-inactivo);
+		opacity: 0.55;
+		scale: 0.85;
+		rotate: 25deg;
+	}
+
+	/* Estado OSCURO: se invierten. El sol gira 90° al apagarse (sus rayos
+	   rotan) y la luna se endereza con un brillo suave. */
+	:global(:root[data-theme="dark"]) .sol {
+		color: var(--icono-inactivo);
+		opacity: 0.55;
+		scale: 0.85;
+		rotate: 90deg;
+	}
+
+	:global(:root[data-theme="dark"]) .luna {
+		color: var(--icono-activo);
+		opacity: 1;
+		scale: 1;
+		rotate: 0deg;
+		filter: drop-shadow(0 0 6px rgb(165 180 252 / 0.6));
+	}
+
+	/* --- Selector de cristal --- */
+	.selector {
+		position: absolute;
+		top: var(--hueco);
+		left: var(--hueco);
+		width: var(--selector);
+		height: var(--selector);
+		border: 1px solid var(--cristal-borde);
+		border-radius: var(--radius-full);
+
+		/* Cristal: un brillo especular arriba a la izquierda que se desvanece
+		   hacia un cuerpo casi transparente. */
+		background: radial-gradient(
+			circle at 32% 26%,
+			var(--cristal-brillo) 0%,
+			var(--cristal-cuerpo) 45%,
+			transparent 100%
+		);
+
+		/* Efecto lupa: difumina y satura el icono que tiene debajo */
+		-webkit-backdrop-filter: blur(1.5px) saturate(180%) brightness(1.05);
+		backdrop-filter: blur(1.5px) saturate(180%) brightness(1.05);
+
+		box-shadow:
+			inset 0 1px 1px rgb(255 255 255 / 0.6), /* reflejo superior */
+			inset 0 -2px 4px rgb(0 0 0 / 0.06), /* curvatura inferior */
+			0 2px 6px var(--cristal-sombra), /* sombra de contacto */
+			0 6px 16px var(--cristal-sombra), /* sombra ambiente */
+			0 0 14px var(--cristal-aura); /* halo en modo oscuro */
+
+		/* translate y scale por separado: así el desplazamiento y el
+		   "apretón" se animan cada uno con su curva y su duración. */
+		translate: 0 0;
+		scale: 1;
+		transition:
+			translate 550ms var(--muelle),
+			scale 220ms var(--ease-out),
+			box-shadow 400ms var(--ease-out),
+			background 400ms var(--ease-out);
+	}
+
+	:global(:root[data-theme="dark"]) .selector {
+		translate: var(--recorrido) 0;
+	}
+
+	/* --- Microinteracciones --- */
+	/* Al pasar el cursor (solo en dispositivos con ratón): crece un poco */
+	@media (hover: hover) {
+		.interruptor:hover .selector {
+			scale: 1.06;
+		}
+	}
+
+	/* Al pulsar: se "aplasta" como una gota (más ancho, menos alto) */
+	.interruptor:active .selector {
+		scale: 1.14 0.92;
+	}
+
+	/* --- Movimiento reducido: todo instantáneo, sin giros ni rebotes --- */
+	@media (prefers-reduced-motion: reduce) {
+		.selector,
+		.icono {
+			transition: none;
+		}
+
+		.icono,
+		:global(:root[data-theme="dark"]) .icono {
+			rotate: 0deg;
+		}
+
+		.interruptor:hover .selector,
+		.interruptor:active .selector {
+			scale: 1;
+		}
+	}
+</style>
