@@ -1,0 +1,254 @@
+/* =============================================================================
+   global.css — Sistema de diseño del portfolio
+   Se importa UNA sola vez, en src/layouts/BaseLayout.astro.
+
+   Orden del archivo (de lo más abstracto a lo más concreto):
+     1. Design tokens (custom properties en :root)
+     2. Modo oscuro (solo redefine tokens de color)
+     3. Reset moderno
+     4. Estilos base (tipografía, enlaces, foco)
+   ========================================================================== */
+
+/* -----------------------------------------------------------------------------
+   1. DESIGN TOKENS
+   Decisiones de diseño con nombre. Los componentes usan var(--token) y nunca
+   valores "mágicos" (#1a1a1a, 17px...). Cambiar un token = cambiar toda la web.
+   -------------------------------------------------------------------------- */
+:root {
+	/* Indica al navegador que soportamos ambos temas: así adapta también
+	   scrollbars, inputs y otros controles nativos. */
+	color-scheme: light dark;
+
+	/* --- Color (modo claro por defecto) ---
+	   Nombres SEMÁNTICOS (para qué sirve) y no descriptivos (qué color es):
+	   --color-text funciona en ambos temas; --color-negro no tendría sentido
+	   en modo oscuro. */
+	--color-bg: #fafaf9;
+	--color-surface: #ffffff;
+	--color-text: #1c1917;
+	--color-text-muted: #57534e;
+	--color-border: #e7e5e4;
+	--color-primary: #4338ca;
+	--color-primary-hover: #3730a3;
+	--color-focus: #2563eb;
+
+	/* --- Tipografía --- */
+	--font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--font-mono: ui-monospace, "Cascadia Code", "Fira Code", monospace;
+
+	/* Escala modular (ratio 1.25, "tercera mayor") en rem: respeta el tamaño
+	   de letra que el usuario haya configurado en su navegador. */
+	--text-sm: 0.875rem;  /* 14px */
+	--text-base: 1rem;    /* 16px */
+	--text-lg: 1.25rem;   /* 20px */
+	--text-xl: 1.563rem;  /* 25px */
+	--text-2xl: 1.953rem; /* 31px */
+	--text-3xl: 2.441rem; /* 39px */
+
+	--leading-tight: 1.2;
+	--leading-normal: 1.6;
+
+	--weight-normal: 400;
+	--weight-semibold: 600;
+	--weight-bold: 700;
+
+	/* --- Espaciado (múltiplos de 4px) --- */
+	--space-1: 0.25rem; /*  4px */
+	--space-2: 0.5rem;  /*  8px */
+	--space-3: 0.75rem; /* 12px */
+	--space-4: 1rem;    /* 16px */
+	--space-6: 1.5rem;  /* 24px */
+	--space-8: 2rem;    /* 32px */
+	--space-12: 3rem;   /* 48px */
+	--space-16: 4rem;   /* 64px */
+
+	/* --- Radios --- */
+	--radius-sm: 0.25rem;
+	--radius-md: 0.5rem;
+	--radius-lg: 1rem;
+	--radius-full: 9999px;
+
+	/* --- Layout --- */
+	--content-max-width: 64rem;
+	--gutter: var(--space-4);
+
+	/* --- Foco accesible --- */
+	--focus-ring-width: 3px;
+	--focus-ring-offset: 2px;
+}
+
+/* -----------------------------------------------------------------------------
+   2. MODO OSCURO
+   Solo se redefinen tokens de COLOR. Como los componentes leen var(--color-*),
+   cambian de tema automáticamente sin tocar una sola línea de su CSS.
+   -------------------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+	:root {
+		--color-bg: #0c0a09;
+		--color-surface: #1c1917;
+		--color-text: #f5f5f4;
+		--color-text-muted: #a8a29e;
+		--color-border: #292524;
+		--color-primary: #a5b4fc;
+		--color-primary-hover: #c7d2fe;
+		--color-focus: #60a5fa;
+	}
+}
+
+/* -----------------------------------------------------------------------------
+   3. RESET MODERNO
+   Elimina diferencias entre navegadores y fija valores por defecto sensatos.
+   -------------------------------------------------------------------------- */
+
+/* El ancho/alto de una caja incluye padding y borde: cálculos predecibles. */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+/* Quitamos márgenes por defecto; cada componente decide los suyos. */
+* {
+	margin: 0;
+}
+
+html {
+	/* Evita que iOS agrande el texto al girar el móvil. */
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+/* Scroll suave solo si el usuario no ha pedido reducir el movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
+}
+
+/* Las imágenes y medios no desbordan su contenedor. */
+img,
+picture,
+svg,
+video,
+canvas {
+	display: block;
+	max-width: 100%;
+}
+
+/* Los controles de formulario heredan la tipografía (por defecto no lo hacen). */
+input,
+button,
+textarea,
+select {
+	font: inherit;
+}
+
+/* Palabras muy largas (URLs) se parten en vez de desbordar. */
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	overflow-wrap: break-word;
+}
+
+/* Titulares con líneas más equilibradas; párrafos sin "viudas". */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	text-wrap: balance;
+}
+
+p {
+	text-wrap: pretty;
+}
+
+/* -----------------------------------------------------------------------------
+   4. ESTILOS BASE
+   Aspecto por defecto de los elementos HTML usando SOLO tokens.
+   -------------------------------------------------------------------------- */
+body {
+	/* Columna a pantalla completa: el footer queda abajo aunque haya poco
+	   contenido (BaseLayout hace que <main> ocupe el espacio sobrante). */
+	min-height: 100vh;
+	min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
+
+	font-family: var(--font-sans);
+	font-size: var(--text-base);
+	line-height: var(--leading-normal);
+	color: var(--color-text);
+	background-color: var(--color-bg);
+	-webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+	line-height: var(--leading-tight);
+	font-weight: var(--weight-bold);
+}
+
+/* Mobile-first: tamaños pensados para móvil... */
+h1 {
+	font-size: var(--text-2xl);
+}
+
+h2 {
+	font-size: var(--text-xl);
+}
+
+h3 {
+	font-size: var(--text-lg);
+}
+
+/* ...y se amplían cuando hay espacio. Nota: dentro de @media NO se pueden
+   usar custom properties (var() no funciona en la condición), por eso 48rem
+   va escrito a mano. */
+@media (min-width: 48rem) {
+	h1 {
+		font-size: var(--text-3xl);
+	}
+
+	h2 {
+		font-size: var(--text-2xl);
+	}
+
+	h3 {
+		font-size: var(--text-xl);
+	}
+}
+
+code,
+pre {
+	font-family: var(--font-mono);
+}
+
+/* --- Enlaces --- */
+a {
+	color: var(--color-primary);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+}
+
+a:hover {
+	color: var(--color-primary-hover);
+	text-decoration-thickness: 2px;
+}
+
+/* --- Foco visible accesible ---
+   :focus-visible solo se activa al navegar con teclado (no al hacer clic),
+   así no molesta al usuario de ratón pero el de teclado SIEMPRE sabe dónde
+   está. Nunca hagas "outline: none" sin dar una alternativa. */
+:focus-visible {
+	outline: var(--focus-ring-width) solid var(--color-focus);
+	outline-offset: var(--focus-ring-offset);
+	border-radius: var(--radius-sm);
+}

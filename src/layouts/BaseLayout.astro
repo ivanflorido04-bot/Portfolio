@@ -1,5 +1,8 @@
 ---
 // Layout base: el "esqueleto" HTML que comparten todas las páginas.
+// Estilos globales: se importan UNA sola vez aquí. Como todas las páginas usan
+// este layout, los tokens y el reset llegan a toda la web.
+import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import { withBase } from "../utils/paths";
@@ -37,3 +40,22 @@ const {
 		<Footer />
 	</body>
 </html>
+
+<style>
+	/* Estilo con scope: solo afecta al <main> de este layout. */
+	main {
+		/* Ocupa el alto sobrante del body (flex column en global.css),
+		   así el footer queda siempre abajo. */
+		flex: 1;
+		width: 100%;
+		max-width: var(--content-max-width);
+		margin-inline: auto;
+		padding: var(--space-8) var(--gutter);
+	}
+
+	@media (min-width: 48rem) {
+		main {
+			padding-block: var(--space-12);
+		}
+	}
+</style>

@@ -4,17 +4,96 @@ import { withBase } from "../utils/paths";
 // Enlaces de navegación como datos: añadir una página = añadir una línea.
 // En la Fase 4 se sumarán Sobre mí, Proyectos y Contacto.
 const links = [{ href: "/", label: "Inicio" }];
+
+// Quitamos la barra final para comparar "/Portfolio" y "/Portfolio/" como iguales.
+const trimSlash = (path: string) => path.replace(/\/$/, "");
+const currentPath = trimSlash(Astro.url.pathname);
 ---
 
-<header>
-	<a href={withBase("/")}>Iván Florido</a>
-	<nav aria-label="Principal">
-		<ul>
-			{links.map((link) => (
-				<li>
-					<a href={withBase(link.href)}>{link.label}</a>
-				</li>
-			))}
-		</ul>
-	</nav>
+<header class="site-header">
+	<div class="inner">
+		<a class="brand" href={withBase("/")}>Iván Florido</a>
+		<nav aria-label="Principal">
+			<ul>
+				{links.map((link) => (
+					<li>
+						<a
+							href={withBase(link.href)}
+							aria-current={trimSlash(withBase(link.href)) === currentPath ? "page" : undefined}
+						>
+							{link.label}
+						</a>
+					</li>
+				))}
+			</ul>
+		</nav>
+	</div>
 </header>
+
+<style>
+	/* Mobile-first: estos estilos son para pantallas pequeñas.
+	   La media query de abajo AÑADE cambios cuando hay más ancho. */
+	.site-header {
+		border-bottom: 1px solid var(--color-border);
+		background-color: var(--color-surface);
+	}
+
+	.inner {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-2);
+		max-width: var(--content-max-width);
+		margin-inline: auto;
+		padding: var(--space-4) var(--gutter);
+	}
+
+	.brand {
+		font-size: var(--text-lg);
+		font-weight: var(--weight-bold);
+		color: var(--color-text);
+		text-decoration: none;
+	}
+
+	.brand:hover {
+		color: var(--color-primary);
+	}
+
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+		padding: 0;
+		list-style: none;
+	}
+
+	nav a {
+		display: block;
+		/* Zona táctil cómoda en móvil (≈ 40px de alto). */
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius-md);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-semibold);
+		color: var(--color-text-muted);
+		text-decoration: none;
+	}
+
+	nav a:hover {
+		color: var(--color-text);
+		background-color: var(--color-bg);
+	}
+
+	/* Selector de atributo: estilamos según el ESTADO accesible, no con una
+	   clase extra. Si el HTML es correcto, el estilo también lo es. */
+	nav a[aria-current="page"] {
+		color: var(--color-primary);
+	}
+
+	@media (min-width: 40rem) {
+		.inner {
+			flex-direction: row;
+			align-items: center;
+			justify-content: space-between;
+		}
+	}
+</style>
