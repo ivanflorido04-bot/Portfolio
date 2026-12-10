@@ -1,0 +1,165 @@
+---
+// Preguntas frecuentes: tu presentación, formación, idiomas y objetivos,
+// contados como preguntas desplegables. Formación e idiomas salen de
+// src/data/perfil.ts, así que se actualizan solos.
+import Seccion from "../Seccion.astro";
+import { formacion, idiomas } from "../../data/perfil";
+import { cv } from "../../data/contacto";
+
+const total = 5;
+---
+
+<Seccion id="preguntas" titulo="Preguntas frecuentes" contador={total} nav="preguntas">
+	<!-- name="faq": al abrir una pregunta, se cierra la que estuviera abierta
+	     (acordeón exclusivo, nativo de HTML, sin JavaScript) -->
+	<div class="lista">
+		<details name="faq" open>
+			<summary>¿Quién eres?</summary>
+			<div class="respuesta">
+				<p>
+					Soy estudiante de Sistemas Microinformáticos y Redes en Monlau y me apasiona la informática.
+					Me adapto con facilidad a nuevos entornos de trabajo y tengo ganas de aprender cada día.
+				</p>
+				<a class="descargar" href={cv} download>Descargar mi CV en PDF ↓</a>
+			</div>
+		</details>
+
+		<details name="faq">
+			<summary>¿Qué estás estudiando?</summary>
+			<ul class="respuesta filas">
+				{formacion.map((estudio) => (
+					<li>
+						<span>
+							<strong>{estudio.titulo}</strong>
+							<span class="tenue"> · {estudio.centro}</span>
+						</span>
+						<span class="tenue">{estudio.periodo}</span>
+					</li>
+				))}
+			</ul>
+		</details>
+
+		<details name="faq">
+			<summary>¿Qué tipo de prácticas buscas?</summary>
+			<div class="respuesta">
+				<p>
+					Busco una empresa donde hacer las prácticas del CFGM de Sistemas Microinformáticos y Redes:
+					soporte técnico, sistemas, redes o desarrollo web. Quiero ganar experiencia real y seguir aprendiendo.
+				</p>
+			</div>
+		</details>
+
+		<details name="faq">
+			<summary>¿Qué quieres estudiar después?</summary>
+			<div class="respuesta">
+				<p>El Grado Superior de Ciberseguridad y, más adelante, el Grado en Informática.</p>
+			</div>
+		</details>
+
+		<details name="faq">
+			<summary>¿Qué idiomas hablas?</summary>
+			<ul class="respuesta filas">
+				{idiomas.map((i) => (
+					<li>
+						<strong>{i.idioma}</strong>
+						<span class="tenue">{i.nivel}</span>
+					</li>
+				))}
+			</ul>
+		</details>
+	</div>
+</Seccion>
+
+<style>
+	.lista {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+	}
+
+	details {
+		border-radius: var(--radius-lg);
+		background-color: var(--color-surface);
+		border: 1px solid var(--color-border);
+	}
+
+	summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		padding: var(--space-4) var(--space-6);
+		font-weight: 500;
+		cursor: pointer;
+		list-style: none; /* sin el triángulo por defecto... */
+	}
+
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
+	/* ...sino un "+" en un círculo que gira hasta ser una "×" al abrir */
+	summary::after {
+		content: "+";
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: var(--radius-full);
+		background-color: var(--color-surface-2);
+		font-size: 1.125rem;
+		font-weight: 400;
+		transition: rotate var(--duration-fast) var(--ease-out);
+	}
+
+	details[open] summary::after {
+		rotate: 45deg;
+	}
+
+	.respuesta {
+		padding: 0 var(--space-6) var(--space-6);
+		color: var(--color-text-muted);
+	}
+
+	.filas {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		list-style: none;
+	}
+
+	.filas li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--space-1) var(--space-4);
+	}
+
+	.filas strong {
+		color: var(--color-text);
+		font-weight: 500;
+	}
+
+	.tenue {
+		color: var(--color-text-muted);
+	}
+
+	.descargar {
+		display: inline-block;
+		margin-top: var(--space-4);
+		font-weight: 500;
+		color: var(--color-primary);
+		text-decoration: none;
+	}
+
+	.descargar:hover {
+		text-decoration: underline;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		summary::after {
+			transition: none;
+		}
+	}
+</style>

@@ -1,0 +1,116 @@
+---
+// Portada: cinta de etiquetas en movimiento, titular a dos tonos y dos botones.
+const etiquetas = ["Sistemas", "Redes", "Desarrollo web", "Linux", "Windows Server", "Astro", "Git", "IA"];
+---
+
+<section class="hero" id="inicio" data-nav="inicio">
+	<!-- Cinta infinita: la lista va DUPLICADA y se desplaza justo la mitad de
+	     su ancho; al volver a empezar, la copia ocupa el lugar exacto del
+	     original y el salto no se nota. La cinta es decorativa: los lectores de pantalla leen
+	     la lista en el párrafo oculto. -->
+	<p class="sr-only">Áreas: {etiquetas.join(", ")}.</p>
+	<div class="cinta aparecer" aria-hidden="true">
+		<ul class="cinta-pista">
+			{[...etiquetas, ...etiquetas].map((etiqueta) => <li>{etiqueta}</li>)}
+		</ul>
+	</div>
+
+	<h1 class="titular aparecer" style="--retraso: 100ms">
+		<span class="tenue">Iván Florido,</span>
+		<span>sistemas, redes y web.</span>
+	</h1>
+
+	<p class="lead aparecer" style="--retraso: 200ms">
+		Estudiante de SMR en Monlau. Busco empresa para hacer las prácticas.
+	</p>
+
+	<div class="botones aparecer" style="--retraso: 300ms">
+		<a class="boton-principal" href="#proyectos">Ver proyectos</a>
+		<a class="boton-secundario" href="#contacto">Contactar</a>
+	</div>
+</section>
+
+<style>
+	.hero {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--space-8);
+		padding-block: var(--space-16);
+		text-align: center;
+	}
+
+	/* --- Cinta de etiquetas --- */
+	.cinta {
+		width: min(100%, 28rem);
+		overflow: hidden;
+		/* Los bordes se desvanecen: las etiquetas aparecen y desaparecen suavemente */
+		mask-image: linear-gradient(to right, transparent, black 20%, black 80%, transparent);
+	}
+
+	.cinta-pista {
+		display: flex;
+		gap: var(--space-3);
+		width: max-content;
+		padding: 0;
+		list-style: none;
+		animation: desplazar 24s linear infinite;
+	}
+
+	.cinta-pista li {
+		padding: var(--space-2) var(--space-4);
+		border-radius: var(--radius-full);
+		background-color: var(--color-surface-2);
+		font-size: var(--text-sm);
+		font-weight: 500;
+		white-space: nowrap;
+	}
+
+	@keyframes desplazar {
+		to {
+			/* -50% = el ancho de UNA copia, más la mitad del hueco entre ambas */
+			transform: translateX(calc(-50% - var(--space-3) / 2));
+		}
+	}
+
+	/* --- Titular a dos tonos --- */
+	.titular {
+		display: flex;
+		flex-direction: column;
+		font-size: var(--text-display);
+		line-height: var(--leading-display);
+		letter-spacing: var(--tracking-display);
+	}
+
+	.tenue {
+		color: var(--color-text-muted);
+	}
+
+	.lead {
+		max-width: 30rem;
+		font-size: var(--text-lg);
+		color: var(--color-text-muted);
+	}
+
+	.botones {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--space-3);
+	}
+
+	@media (min-width: 48rem) {
+		.hero {
+			justify-content: center;
+			min-height: calc(100vh - 8rem); /* la portada ocupa casi toda la pantalla */
+			min-height: calc(100dvh - 8rem);
+		}
+	}
+
+	/* Movimiento reducido: la cinta se queda quieta */
+	@media (prefers-reduced-motion: reduce) {
+		.cinta-pista {
+			animation: none;
+		}
+	}
+</style>

@@ -1,0 +1,185 @@
+---
+// Contacto: bloque final a dos paneles. A la izquierda, la invitación;
+// a la derecha, las formas de contacto. Los datos vienen de src/data/contacto.ts.
+import { cv, email, github, linkedin } from "../../data/contacto";
+---
+
+<section class="contacto" id="contacto" data-nav="contacto" aria-labelledby="contacto-titulo">
+	<div class="panel invitacion">
+		<span class="pildora">Trabajemos juntos</span>
+		<h2 id="contacto-titulo">¿Damos el siguiente paso?</h2>
+		<p>
+			Busco una empresa donde hacer las prácticas del CFGM de Sistemas Microinformáticos y Redes.
+			Si tienes una oportunidad, escríbeme.
+		</p>
+	</div>
+
+	<div class="panel canales">
+		<!-- data-*: guardamos las dos partes del email; el script las une -->
+		<div class="email" data-usuario={email.usuario} data-dominio={email.dominio}>
+			<button class="boton-principal" type="button" data-accion="mostrar">Mostrar email</button>
+			<a class="fila valor-email" data-email-enlace hidden></a>
+			<button class="boton-secundario" type="button" data-accion="copiar" hidden>Copiar email</button>
+			<span class="aviso" role="status" aria-live="polite"></span>
+		</div>
+		<noscript><p class="fila">Activa JavaScript para ver el email o escríbeme por LinkedIn.</p></noscript>
+
+		<a class="fila" href={linkedin} target="_blank" rel="noopener noreferrer">
+			<span class="etiqueta">LinkedIn</span>
+			<span>Iván Florido Martínez ↗</span>
+		</a>
+		<a class="fila" href={github} target="_blank" rel="noopener noreferrer">
+			<span class="etiqueta">GitHub</span>
+			<span>ivanflorido04-bot ↗</span>
+		</a>
+		<a class="fila" href={cv} download>
+			<span class="etiqueta">CV</span>
+			<span>Descargar en PDF ↓</span>
+		</a>
+	</div>
+</section>
+
+<script>
+	// Une las dos partes del email SOLO cuando una persona pulsa el botón.
+	const caja = document.querySelector<HTMLElement>(".email");
+
+	if (caja) {
+		const direccion = `${caja.dataset.usuario}@${caja.dataset.dominio}`;
+		const mostrar = caja.querySelector<HTMLButtonElement>('[data-accion="mostrar"]')!;
+		const copiar = caja.querySelector<HTMLButtonElement>('[data-accion="copiar"]')!;
+		const enlace = caja.querySelector<HTMLAnchorElement>("[data-email-enlace]")!;
+		const aviso = caja.querySelector<HTMLElement>(".aviso")!;
+
+		mostrar.addEventListener("click", () => {
+			enlace.href = `mailto:${direccion}`;
+			enlace.textContent = direccion;
+			enlace.hidden = false;
+			copiar.hidden = false;
+			mostrar.hidden = true;
+			enlace.focus(); // el foco pasa al email: útil con teclado
+		});
+
+		copiar.addEventListener("click", async () => {
+			try {
+				await navigator.clipboard.writeText(direccion);
+				aviso.textContent = "Copiado ✓";
+			} catch {
+				aviso.textContent = "No se pudo copiar";
+			}
+			setTimeout(() => (aviso.textContent = ""), 2000);
+		});
+	}
+</script>
+
+<style>
+	.contacto {
+		display: grid;
+		gap: var(--space-3);
+		margin-block: var(--space-16);
+		padding: var(--space-3);
+		border: 1px solid var(--color-border);
+		border-radius: calc(var(--radius-xl) + var(--space-3));
+		background-color: var(--color-surface);
+	}
+
+	@media (min-width: 48rem) {
+		.contacto {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.panel {
+		border-radius: var(--radius-xl);
+		padding: var(--space-6);
+	}
+
+	/* Panel izquierdo: degradado oscuro con brillos de color */
+	.invitacion {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-4);
+		min-height: 18rem;
+		color: #fff;
+		background:
+			radial-gradient(60% 70% at 85% 20%, rgb(80 110 200 / 0.55), transparent 70%),
+			radial-gradient(50% 60% at 60% 70%, rgb(202 232 189 / 0.35), transparent 70%),
+			#151a1f;
+	}
+
+	.pildora {
+		padding: var(--space-1) var(--space-3);
+		border-radius: var(--radius-full);
+		background-color: rgb(255 255 255 / 0.12);
+		font-size: 0.8125rem;
+		font-weight: 500;
+	}
+
+	h2 {
+		font-size: var(--text-2xl);
+		line-height: 1.1;
+	}
+
+	/* El texto se va al final del panel */
+	.invitacion p {
+		margin-top: auto;
+		font-size: var(--text-sm);
+		color: rgb(255 255 255 / 0.65);
+	}
+
+	/* Panel derecho: filas con el aspecto de los campos de un formulario */
+	.canales {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		padding: 0;
+	}
+
+	.email {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+	}
+
+	.fila {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		padding: var(--space-4) var(--space-4);
+		border-radius: var(--radius-lg);
+		background-color: var(--color-surface-2);
+		color: var(--color-text);
+		text-decoration: none;
+		overflow-wrap: anywhere; /* el email largo no desborda en móvil */
+		transition: background-color var(--duration-fast) var(--ease-out);
+	}
+
+	a.fila:hover {
+		background-color: color-mix(in srgb, var(--color-surface-2) 70%, var(--color-text) 8%);
+	}
+
+	.etiqueta {
+		color: var(--color-text-muted);
+	}
+
+	.valor-email {
+		justify-content: center;
+		font-weight: 500;
+	}
+
+	/* [hidden] debe ganar al display de botones y filas */
+	[hidden] {
+		display: none !important;
+	}
+
+	.aviso {
+		font-size: var(--text-sm);
+		color: var(--color-primary);
+		text-align: center;
+	}
+
+	.aviso:empty {
+		display: none;
+	}
+</style>

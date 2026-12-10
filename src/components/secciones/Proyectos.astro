@@ -1,0 +1,251 @@
+---
+// Proyectos: cada uno sale de un archivo Markdown de src/content/proyectos/.
+// Portada de color generada con CSS (sin imágenes), título, resumen,
+// tecnologías, enlaces y un desplegable con todos los detalles.
+import { getCollection, render } from "astro:content";
+import Seccion from "../Seccion.astro";
+
+const coleccion = await getCollection("proyectos");
+
+// Más reciente primero; para cada proyecto preparamos su Markdown ya
+// convertido en un componente (<Content />) con render().
+const proyectos = await Promise.all(
+	coleccion
+		.sort((a, b) => b.data.fecha.getTime() - a.data.fecha.getTime())
+		.map(async (proyecto) => ({ ...proyecto, Content: (await render(proyecto)).Content })),
+);
+---
+
+<Seccion id="proyectos" titulo="Proyectos" contador={proyectos.length} nav="proyectos">
+	<ul class="lista">
+		{proyectos.map(({ data, Content }) => (
+			<li class="proyecto">
+				<!-- Portada: degradados de color sobre fondo oscuro, con el nombre encima -->
+				<div class="portada" aria-hidden="true">
+					<span class="etiqueta">{data.tecnologias[0]}</span>
+					<span class="marca">{data.titulo}</span>
+				</div>
+
+				<h3>{data.titulo}</h3>
+				<p class="resumen">{data.resumen}</p>
+
+				<ul class="tecnologias" aria-label="Tecnologías">
+					{data.tecnologias.map((t) => <li>{t}</li>)}
+				</ul>
+
+				<div class="enlaces">
+					{data.web && <a href={data.web} target="_blank" rel="noopener noreferrer">Ver la web ↗</a>}
+					{data.repositorio && <a href={data.repositorio} target="_blank" rel="noopener noreferrer">Código en GitHub ↗</a>}
+				</div>
+
+				<!-- <details>: un desplegable nativo de HTML, accesible y sin JavaScript -->
+				<details>
+					<summary>Leer más sobre el proyecto</summary>
+					<div class="prosa">
+						<Content />
+					</div>
+				</details>
+			</li>
+		))}
+	</ul>
+	<p class="nota">Más proyectos en camino: estoy documentando los trabajos del ciclo.</p>
+</Seccion>
+
+<style>
+	.lista {
+		padding: 0;
+		list-style: none;
+	}
+
+	.proyecto + .proyecto {
+		margin-top: var(--space-16);
+	}
+
+	.proyecto {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+	}
+
+	/* --- Portada --- */
+	.portada {
+		position: relative;
+		display: grid;
+		place-items: center;
+		aspect-ratio: 16 / 9;
+		margin-bottom: var(--space-4);
+		overflow: hidden;
+		border-radius: var(--radius-xl);
+		/* Varias "manchas" de color difuminadas superpuestas */
+		background:
+			radial-gradient(60% 80% at 20% 20%, rgb(202 232 189 / 0.9), transparent 60%),
+			radial-gradient(50% 70% at 85% 30%, rgb(56 120 110 / 0.9), transparent 60%),
+			radial-gradient(70% 80% at 60% 100%, rgb(240 160 110 / 0.75), transparent 60%),
+			#1f3a32;
+		transition: transform var(--duration-slow) var(--ease-out);
+	}
+
+	.proyecto:hover .portada {
+		transform: scale(1.01);
+	}
+
+	.etiqueta {
+		position: absolute;
+		top: var(--space-4);
+		right: var(--space-4);
+		padding: var(--space-1) var(--space-3);
+		border-radius: var(--radius-full);
+		background-color: rgb(0 0 0 / 0.25);
+		-webkit-backdrop-filter: blur(8px);
+		backdrop-filter: blur(8px);
+		color: #fff;
+		font-size: 0.8125rem;
+		font-weight: 500;
+	}
+
+	.marca {
+		color: #fff;
+		font-size: clamp(2rem, 7vw, 3.5rem);
+		font-weight: 600;
+		letter-spacing: -0.04em;
+		text-shadow: 0 2px 24px rgb(0 0 0 / 0.2);
+	}
+
+	h3 {
+		font-size: var(--text-2xl);
+		line-height: 1.1;
+	}
+
+	.resumen {
+		max-width: 36rem;
+		color: var(--color-text-muted);
+	}
+
+	.tecnologias {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.tecnologias li {
+		padding: var(--space-1) var(--space-3);
+		border-radius: var(--radius-full);
+		background-color: var(--color-surface-2);
+		font-size: 0.8125rem;
+		font-weight: 500;
+	}
+
+	.enlaces {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-6);
+		margin-top: var(--space-2);
+		font-weight: 500;
+	}
+
+	.enlaces a {
+		color: var(--color-primary);
+		text-decoration: none;
+	}
+
+	.enlaces a:hover {
+		text-decoration: underline;
+	}
+
+	/* --- Desplegable --- */
+	details {
+		margin-top: var(--space-2);
+		border-radius: var(--radius-lg);
+		background-color: var(--color-surface);
+		border: 1px solid var(--color-border);
+	}
+
+	summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--space-4) var(--space-6);
+		font-weight: 500;
+		cursor: pointer;
+		list-style: none; /* quitamos el triángulo por defecto... */
+	}
+
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
+	/* ...y ponemos un "+" en un círculo que gira hasta ser una "×" al abrir */
+	summary::after {
+		content: "+";
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: var(--radius-full);
+		background-color: var(--color-surface-2);
+		font-size: 1.125rem;
+		transition: rotate var(--duration-fast) var(--ease-out);
+	}
+
+	details[open] summary::after {
+		rotate: 45deg;
+	}
+
+	/* El HTML que genera el Markdown no lleva los atributos de scope de Astro:
+	   lo estilamos con :global(), "anclado" dentro de .prosa. */
+	.prosa {
+		padding: 0 var(--space-6) var(--space-6);
+	}
+
+	.prosa :global(h2) {
+		margin-top: var(--space-8);
+		margin-bottom: var(--space-3);
+		font-size: var(--text-xl);
+	}
+
+	.prosa :global(h2:first-child) {
+		margin-top: var(--space-2);
+	}
+
+	.prosa :global(p),
+	.prosa :global(li) {
+		color: var(--color-text-muted);
+	}
+
+	.prosa :global(strong) {
+		color: var(--color-text);
+		font-weight: 500;
+	}
+
+	.prosa :global(ul) {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		padding-left: var(--space-6);
+	}
+
+	.prosa :global(code) {
+		padding: 0.1em 0.35em;
+		border-radius: var(--radius-sm);
+		background-color: var(--color-surface-2);
+		font-size: 0.875em;
+	}
+
+	.nota {
+		margin-top: var(--space-8);
+		font-size: var(--text-sm);
+		color: var(--color-text-muted);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.proyecto:hover .portada {
+			transform: none;
+		}
+
+		summary::after {
+			transition: none;
+		}
+	}
+</style>
