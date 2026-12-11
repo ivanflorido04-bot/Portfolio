@@ -1,0 +1,132 @@
+---
+// Relleno de letras: los textos con el atributo data-revelar empiezan en gris
+// y se colorean LETRA A LETRA a medida que haces scroll.
+//   data-revelar           → se rellena según el scroll (y se vacía al subir)
+//   data-revelar="carga"   → se rellena solo al cargar la página (portada)
+// Sin JavaScript, o con movimiento reducido, el texto se ve normal desde el
+// principio: el efecto es una mejora, nunca un requisito.
+---
+
+<script>
+	const reducirMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const limitar = (n: number) => Math.min(1, Math.max(0, n));
+
+	// Divide los nodos de texto de un elemento en <span class="letra">.
+	// Cada palabra va en un <span class="palabra"> que no se parte, para que
+	// las líneas solo se corten entre palabras, nunca a mitad.
+	const dividir = (elemento: HTMLElement): HTMLElement[] => {
+		const letras: HTMLElement[] = [];
+		// Copia oculta del texto completo para los lectores de pantalla: leen la
+		// frase entera y no letra a letra (las letras llevan aria-hidden).
+		const copia = document.createElement("span");
+		copia.className = "sr-only";
+		const clon = elemento.cloneNode(true) as HTMLElement;
+		clon.querySelectorAll(".contador").forEach((c) => c.remove()); // el contador ya se lee aparte
+		copia.textContent = clon.textContent!.replace(/\s+/g, " ").trim();
+
+		const recorrer = (nodo: Node) => {
+			for (const hijo of [...nodo.childNodes]) {
+				if (hijo.nodeType === Node.TEXT_NODE) {
+					const fragmento = document.createDocumentFragment();
+					for (const parte of hijo.textContent!.split(/(\s+)/)) {
+						if (!parte) continue;
+						if (/^\s+$/.test(parte)) {
+							fragmento.append(document.createTextNode(parte));
+							continue;
+						}
+						const palabra = document.createElement("span");
+						palabra.className = "palabra";
+						palabra.setAttribute("aria-hidden", "true");
+						for (const caracter of parte) {
+							const letra = document.createElement("span");
+							letra.className = "letra";
+							letra.textContent = caracter;
+							palabra.append(letra);
+							letras.push(letra);
+						}
+						fragmento.append(palabra);
+					}
+					hijo.replaceWith(fragmento);
+				} else if (hijo instanceof HTMLElement && !hijo.matches(".contador, .sr-only, br")) {
+					recorrer(hijo); // entra en <em>, <span>... (el contador se queda como está)
+				}
+			}
+		};
+
+		recorrer(elemento);
+		elemento.prepend(copia);
+		elemento.classList.add("revelar-listo");
+		return letras;
+	};
+
+	const elementos = document.querySelectorAll<HTMLElement>("[data-revelar]");
+
+	if (!reducirMovimiento) {
+		type Item = { elemento: HTMLElement; letras: HTMLElement[]; encendidas: number };
+		const conScroll: Item[] = [];
+
+		elementos.forEach((elemento) => {
+			const letras = dividir(elemento);
+			if (elemento.dataset.revelar === "carga") {
+				// Portada: cada letra se enciende 22 ms después de la anterior
+				letras.forEach((letra, i) => (letra.style.transitionDelay = `${150 + i * 22}ms`));
+				requestAnimationFrame(() =>
+					requestAnimationFrame(() => letras.forEach((letra) => letra.classList.add("encendida"))),
+				);
+			} else {
+				conScroll.push({ elemento, letras, encendidas: 0 });
+			}
+		});
+
+		// Progreso de cada texto según su posición en la pantalla: empieza a
+		// rellenarse al entrar por abajo (90 %) y termina al llegar al 45 %.
+		const actualizar = () => {
+			const alto = window.innerHeight;
+			// Al llegar al final de la página, lo que está a la vista se completa:
+			// el último texto (el pie) no puede subir más y se quedaría a medias.
+			const alFinal = window.scrollY + alto >= document.documentElement.scrollHeight - 4;
+			for (const item of conScroll) {
+				const arriba = item.elemento.getBoundingClientRect().top;
+				const progreso = alFinal && arriba < alto ? 1 : limitar((alto * 0.9 - arriba) / (alto * 0.45));
+				const objetivo = Math.round(progreso * item.letras.length);
+				if (objetivo === item.encendidas) continue; // nada que cambiar: no tocamos el DOM
+				item.letras.forEach((letra, i) => letra.classList.toggle("encendida", i < objetivo));
+				item.encendidas = objetivo;
+			}
+		};
+
+		// requestAnimationFrame: como mucho UNA actualización por fotograma,
+		// aunque el evento scroll se dispare muchas más veces.
+		let pendiente = false;
+		const programar = () => {
+			if (pendiente) return;
+			pendiente = true;
+			requestAnimationFrame(() => {
+				pendiente = false;
+				actualizar();
+			});
+		};
+
+		window.addEventListener("scroll", programar, { passive: true });
+		window.addEventListener("resize", programar);
+		actualizar();
+	}
+</script>
+
+<style is:global>
+	/* Las palabras no se parten entre líneas */
+	.revelar-listo .palabra {
+		white-space: nowrap;
+	}
+
+	/* Letra apagada: el mismo color del texto, muy atenuado. Así funciona en
+	   claro y en oscuro, y respeta los textos que ya eran grises. */
+	.revelar-listo .letra {
+		opacity: 0.18;
+		transition: opacity 350ms var(--ease-out);
+	}
+
+	.revelar-listo .letra.encendida {
+		opacity: 1;
+	}
+</style>

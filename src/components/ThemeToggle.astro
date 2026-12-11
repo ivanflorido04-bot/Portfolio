@@ -1,11 +1,10 @@
 ---
-// Interruptor de tema claro/oscuro con estética de cristal líquido.
-// Se puede PULSAR (cambia de golpe, con fundido) o ARRASTRAR (la web pasa
-// de claro a oscuro siguiendo tu dedo o tu ratón).
-//
-// Todo depende de UNA variable: --tema (0 = claro, 1 = oscuro), definida en
-// global.css. Los colores de la web, la posición del selector y los iconos
-// se calculan a partir de ella. Al arrastrar, solo cambiamos ese número.
+// Interruptor de tema con una bola de CRISTAL LÍQUIDO.
+// - Se puede pulsar, usar con teclado o ARRASTRAR la bola de lado a lado.
+// - Mientras se mueve, el otro tema "barre" la página siguiendo a la bola,
+//   con la frontera entre claro y oscuro difuminada.
+// La fuente de verdad del tema sigue siendo data-theme en <html> (la pone el
+// script anti-parpadeo del head); aquí solo se cambia al terminar el gesto.
 ---
 
 <!--
@@ -15,103 +14,164 @@
 -->
 <button class="interruptor" type="button" role="switch" aria-checked="false" aria-label="Modo oscuro" data-interruptor-tema>
 	<span class="pista" aria-hidden="true">
-		<svg class="icono sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-			<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"></circle>
-			<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
-		</svg>
-		<svg class="icono luna" viewBox="0 0 24 24" fill="currentColor">
-			<path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"></path>
-		</svg>
-		<span class="selector"></span>
+		<span class="relleno"></span>
+		<span class="bola"></span>
 	</span>
 </button>
 
 <script>
 	const CLAVE = "tema";
-	const UMBRAL_ARRASTRE = 4; // px: por debajo, es un clic y no un arrastre
+	const UMBRAL = 4; // px: por debajo, es un clic y no un arrastre
 	const raiz = document.documentElement;
 	const sistemaOscuro = window.matchMedia("(prefers-color-scheme: dark)");
 	const reducirMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 	type Tema = "light" | "dark";
 	const temaActual = (): Tema => (raiz.dataset.theme === "dark" ? "dark" : "light");
-	const limitar = (valor: number) => Math.min(1, Math.max(0, valor));
+	const limitar = (n: number) => Math.min(1, Math.max(0, n));
+	const suavizar = (t: number) => 1 - Math.pow(1 - t, 3); // ease-out cúbica
 
 	const botones = document.querySelectorAll<HTMLButtonElement>("[data-interruptor-tema]");
 
-	// El interruptor refleja el tema real (para los lectores de pantalla).
+	// --- El "velo": una capa fija sobre la página que INVIERTE los colores de
+	// lo que tiene detrás (backdrop-filter: invert + hue-rotate). Una máscara
+	// con degradado decide qué parte de la pantalla cubre, y su borde suave es
+	// la frontera difuminada entre los dos temas.
+	const velo = document.createElement("div");
+	velo.className = "velo-tema";
+	velo.setAttribute("aria-hidden", "true");
+	document.body.append(velo);
+
+	// --- El "brillo": franja de luz verde que acompaña a la frontera. Da la
+	// sensación de borde difuminado SIN mezclar los dos temas (mezclarlos al
+	// 50 % volvía gris el texto y el fondo a la vez: el texto desaparecía).
+	const brillo = document.createElement("div");
+	brillo.className = "brillo-tema";
+	brillo.setAttribute("aria-hidden", "true");
+	document.body.append(brillo);
+
+	// p: 0 = claro, 1 = oscuro. Mueve la bola, el relleno y el velo a la vez.
+	const pintar = (boton: HTMLButtonElement, p: number) => {
+		boton.style.setProperty("--p", String(p));
+		velo.style.setProperty("--p", String(p));
+		brillo.style.setProperty("--p", String(p));
+	};
+
 	const sincronizar = () => {
 		const oscuro = temaActual() === "dark";
 		botones.forEach((boton) => boton.setAttribute("aria-checked", String(oscuro)));
 	};
 
-	let temporizador: number | undefined;
-
-	// Aplica un tema. Si veníamos de un arrastre, --tema tiene un valor
-	// intermedio puesto a mano: al quitarlo, se anima desde ahí hasta 0 o 1.
-	const aplicar = (tema: Tema, guardar: boolean) => {
-		if (!reducirMovimiento.matches) {
-			raiz.classList.add("cambiando-tema");
-			window.clearTimeout(temporizador);
-			temporizador = window.setTimeout(() => raiz.classList.remove("cambiando-tema"), 500);
-		}
-		raiz.style.removeProperty("--tema");
-		raiz.style.removeProperty("color-scheme");
+	// Aplica el tema REAL y retira el velo en el mismo fotograma.
+	const confirmar = (boton: HTMLButtonElement, tema: Tema) => {
 		raiz.dataset.theme = tema;
+		try {
+			localStorage.setItem(CLAVE, tema); // recordar para la próxima visita
+		} catch {}
+		velo.classList.remove("activo", "desde-oscuro");
+		brillo.classList.remove("activo");
+		boton.style.removeProperty("--p"); // la posición vuelve a salir del CSS
+		delete boton.dataset.manual;
 		sincronizar();
-		if (guardar) {
-			try {
-				localStorage.setItem(CLAVE, tema); // recordar para la próxima visita
-			} catch {}
-		}
+	};
+
+	// ¿El navegador sabe hacer View Transitions y el usuario acepta animaciones?
+	const puedeAnimar = () => "startViewTransition" in document && !reducirMovimiento.matches;
+
+	// Fundido final: hace una "foto" de la página antes y después de aplicar
+	// el tema REAL, y pasa de una a otra suavemente. Así no hay saltos.
+	const fundir = (boton: HTMLButtonElement, tema: Tema) => {
+		if (!puedeAnimar()) return confirmar(boton, tema);
+		raiz.classList.add("fundido");
+		const transicion = document.startViewTransition(() => confirmar(boton, tema));
+		transicion.finished.finally(() => raiz.classList.remove("fundido"));
+	};
+
+	// Tras soltar: lleva p hasta 0 o 1 con una animación. Si el tema cambia,
+	// termina con el fundido; si vuelve al mismo, basta con retirar el velo.
+	const animar = (boton: HTMLButtonElement, desde: number, hasta: number, ms: number, base: Tema) => {
+		const inicio = performance.now();
+		const destino: Tema = hasta === 1 ? "dark" : "light";
+		const paso = (ahora: number) => {
+			const t = limitar((ahora - inicio) / ms);
+			pintar(boton, desde + (hasta - desde) * suavizar(t));
+			if (t < 1) requestAnimationFrame(paso);
+			else if (destino === base) confirmar(boton, base);
+			else fundir(boton, destino);
+		};
+		requestAnimationFrame(paso);
+	};
+
+	// Clic o teclado: el tema REAL barre la página (View Transitions) y el
+	// navegador desliza la bola de su posición antigua a la nueva.
+	const barrer = (boton: HTMLButtonElement, tema: Tema) => {
+		if (!puedeAnimar()) return confirmar(boton, tema);
+		const clase = tema === "dark" ? "barrido-oscuro" : "barrido-claro";
+		raiz.classList.add("barrido", clase);
+		const transicion = document.startViewTransition(() => {
+			confirmar(boton, tema);
+			// El brillo solo existe en la foto NUEVA: así el navegador lo
+			// anima por separado, recorriendo la pantalla junto a la frontera.
+			brillo.classList.add("en-barrido");
+		});
+		transicion.finished.finally(() => {
+			raiz.classList.remove("barrido", clase);
+			brillo.classList.remove("en-barrido");
+		});
+	};
+
+	// Prepara el velo: si partimos del tema oscuro, el velo cubre el lado
+	// derecho (donde aparece el claro); si partimos del claro, el izquierdo.
+	const empezar = (boton: HTMLButtonElement) => {
+		boton.dataset.manual = ""; // el JS controla la posición: sin transiciones CSS
+		velo.classList.toggle("desde-oscuro", temaActual() === "dark");
+		velo.classList.add("activo");
+		brillo.classList.add("activo");
 	};
 
 	botones.forEach((boton) => {
 		const pista = boton.querySelector<HTMLElement>(".pista")!;
-		const selector = boton.querySelector<HTMLElement>(".selector")!;
-
+		const bola = boton.querySelector<HTMLElement>(".bola")!;
 		let inicioX = 0;
-		let inicioTema = 0;
+		let inicioP = 0;
 		let recorrido = 1;
-		let progreso = 0;
+		let p = 0;
 		let arrastrando = false;
 		let ignorarClic = false;
+		let base: Tema = "light";
 
 		boton.addEventListener("pointerdown", (evento) => {
-			if (evento.button !== 0) return; // solo botón principal o un dedo
+			if (evento.button !== 0) return;
 			inicioX = evento.clientX;
-			inicioTema = temaActual() === "dark" ? 1 : 0;
-			// Distancia real que recorre el selector, medida en el momento
-			recorrido = pista.clientWidth - selector.offsetWidth - 2 * selector.offsetLeft;
+			base = temaActual();
+			inicioP = base === "dark" ? 1 : 0;
+			recorrido = pista.clientWidth - bola.offsetWidth;
 			arrastrando = false;
-			// Captura: seguimos recibiendo el movimiento aunque el cursor
-			// salga del botón mientras arrastras.
+			// Captura: seguimos recibiendo el movimiento aunque el dedo salga del botón
 			boton.setPointerCapture(evento.pointerId);
 		});
 
 		boton.addEventListener("pointermove", (evento) => {
 			if (!boton.hasPointerCapture(evento.pointerId)) return;
-			const desplazamiento = evento.clientX - inicioX;
-
+			const dx = evento.clientX - inicioX;
 			if (!arrastrando) {
-				if (Math.abs(desplazamiento) < UMBRAL_ARRASTRE) return;
+				if (Math.abs(dx) < UMBRAL) return;
 				arrastrando = true;
 				boton.dataset.arrastrando = "";
-				raiz.classList.remove("cambiando-tema"); // al arrastrar, sin retraso
+				if (!reducirMovimiento.matches) empezar(boton);
+				else boton.dataset.manual = "";
 			}
-
-			// Posición del dedo → número entre 0 y 1 → toda la web
-			progreso = limitar(inicioTema + desplazamiento / recorrido);
-			raiz.style.setProperty("--tema", String(progreso));
-			raiz.style.colorScheme = progreso >= 0.5 ? "dark" : "light";
+			p = limitar(inicioP + dx / recorrido);
+			pintar(boton, p);
 		});
 
 		const soltar = () => {
 			if (!arrastrando) return;
 			arrastrando = false;
 			delete boton.dataset.arrastrando;
-			// Al soltar, gana el lado más cercano y se completa con animación
-			aplicar(progreso >= 0.5 ? "dark" : "light", true);
+			const hasta = p >= 0.5 ? 1 : 0; // gana el lado más cercano
+			if (reducirMovimiento.matches) confirmar(boton, hasta === 1 ? "dark" : "light");
+			else animar(boton, p, hasta, 320, base);
 			// El navegador lanza un "click" justo después de soltar: lo ignoramos
 			ignorarClic = true;
 			window.setTimeout(() => (ignorarClic = false), 0);
@@ -120,21 +180,23 @@
 		boton.addEventListener("pointerup", soltar);
 		boton.addEventListener("pointercancel", soltar);
 
-		// Clic, toque o teclado (Enter/Espacio): cambia al otro tema
+		// Clic, toque o teclado: cambia al otro tema con el barrido real
 		boton.addEventListener("click", () => {
-			if (ignorarClic) return;
-			aplicar(temaActual() === "dark" ? "light" : "dark", true);
+			if (ignorarClic || boton.dataset.manual !== undefined) return;
+			barrer(boton, temaActual() === "dark" ? "light" : "dark");
 		});
 	});
 
 	// Si el usuario nunca ha elegido, seguimos al sistema también en directo
-	// (por ejemplo, cuando el móvil pasa a modo oscuro al anochecer).
 	sistemaOscuro.addEventListener("change", (evento) => {
 		let guardado: string | null = null;
 		try {
 			guardado = localStorage.getItem(CLAVE);
 		} catch {}
-		if (!guardado) aplicar(evento.matches ? "dark" : "light", false);
+		if (!guardado) {
+			raiz.dataset.theme = evento.matches ? "dark" : "light";
+			sincronizar();
+		}
 	});
 
 	sincronizar();
@@ -142,33 +204,38 @@
 
 <style>
 	.interruptor {
-		/* Colores del cristal: mezclan su versión clara y oscura según --tema,
-		   así el propio interruptor también cambia mientras arrastras. */
-		--t: calc(var(--tema) * 100%);
-		--pista-fondo: color-mix(in srgb, rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.06) var(--t));
-		--pista-borde: color-mix(in srgb, rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.12) var(--t));
-		--pista-hundido: color-mix(in srgb, rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.6) var(--t));
-		--pista-reflejo: color-mix(in srgb, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.08) var(--t));
-		--cristal-cuerpo: color-mix(in srgb, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.1) var(--t));
-		--cristal-sombra: color-mix(in srgb, rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.6) var(--t));
-		--cristal-aura: color-mix(in srgb, rgb(165 180 252 / 0), rgb(165 180 252 / 0.4) var(--t));
+		/* --p: posición de la bola (0 = claro, 1 = oscuro). Sale del tema... */
+		--p: 0;
 
-		/* Medidas */
-		--ancho: 70px;
-		--alto: 34px;
-		--hueco: 3px;
-		--selector: 26px;
-		--recorrido: calc(var(--ancho) - 2px - 2 * var(--hueco) - var(--selector));
+		--ancho: 58px;
+		--alto: 32px;
+		--margen: 3px; /* hueco entre la bola y el borde de la pista */
+		--bola: calc(var(--alto) - 2 * var(--margen));
+		--recorrido: calc(var(--ancho) - var(--bola) - 2 * var(--margen));
+
+		/* Movimiento: ~250 ms con una curva suave de "frenado" (estilo iOS) */
+		--duracion: 260ms;
+		--curva: cubic-bezier(0.32, 0.72, 0, 1);
+
+		/* Colores de la pista */
+		--pista-off: rgb(120 120 128 / 0.26); /* gris translúcido */
+		--pista-on: color-mix(in oklab, var(--color-accent), #5cb646 30%); /* verde suave */
 
 		display: inline-flex;
+		align-items: center;
+		height: var(--alto);
 		padding: 0;
 		border: none;
-		border-radius: var(--radius-full);
 		background: none;
 		cursor: grab;
 		touch-action: none; /* en móvil, arrastrar aquí no hace scroll */
-		-webkit-tap-highlight-color: transparent;
 		user-select: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* ...excepto mientras el JavaScript la mueve (arrastre o animación) */
+	:global(:root[data-theme="dark"]) .interruptor {
+		--p: 1;
 	}
 
 	.interruptor[data-arrastrando] {
@@ -180,135 +247,218 @@
 		display: none;
 	}
 
-	/* --- Pista: un canal "hundido" de cristal esmerilado --- */
+	/* --- Pista: cristal oscuro, ligeramente HUNDIDO ---
+	   La luz viene de arriba: el borde superior interior queda en sombra y el
+	   inferior recibe un reflejo fino. Así parece una ranura, no un dibujo plano. */
 	.pista {
 		position: relative;
 		width: var(--ancho);
 		height: var(--alto);
-		border: 1px solid var(--pista-borde);
 		border-radius: var(--radius-full);
-		background-color: var(--pista-fondo);
-		-webkit-backdrop-filter: blur(12px) saturate(160%);
-		backdrop-filter: blur(12px) saturate(160%);
+		background-color: var(--pista-off);
+		-webkit-backdrop-filter: blur(8px) saturate(140%);
+		backdrop-filter: blur(8px) saturate(140%);
 		box-shadow:
-			inset 0 1.5px 3px var(--pista-hundido), /* sombra interior: profundidad */
-			inset 0 -1px 0 rgb(255 255 255 / 0.05), /* luz rebotada abajo */
-			0 1px 0 var(--pista-reflejo); /* reflejo en el canto inferior */
+			inset 0 1px 2px rgb(0 0 0 / 0.22), /* profundidad arriba */
+			inset 0 -0.5px 0 rgb(255 255 255 / 0.14), /* reflejo abajo */
+			inset 0 0 0 0.5px rgb(255 255 255 / 0.06); /* borde fino, casi invisible */
+		transition: scale var(--duracion) var(--curva);
 	}
 
-	/* --- Iconos: TODO se calcula a partir de --tema, sin transiciones propias.
-	   Así siguen al dedo exactamente mientras arrastras. --- */
-	.icono {
+	/* Verde del estado activo: cubre toda la pista y aparece según --p.
+	   Al arrastrar, el verde se enciende poco a poco al ritmo de la bola. */
+	.relleno {
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		background: linear-gradient(
+			to bottom,
+			color-mix(in oklab, var(--pista-on), white 12%),
+			var(--pista-on)
+		);
+		box-shadow:
+			inset 0 1px 2px rgb(0 0 0 / 0.12),
+			inset 0 -0.5px 0 rgb(255 255 255 / 0.3);
+		opacity: var(--p);
+		transition: opacity var(--duracion) var(--curva);
+	}
+
+	/* --- La bola: el protagonista ---
+	   Un disco de cristal grueso: casi blanco en el centro, más transparente
+	   hacia el canto, con un borde de luz arriba y sombra de contacto debajo. */
+	.bola {
 		position: absolute;
 		top: 50%;
-		width: 16px;
-		height: 16px;
-		margin-top: -8px;
-		color: var(--color-text);
-	}
-
-	.sol {
-		left: calc(var(--hueco) + var(--selector) / 2 - 8px);
-		opacity: calc(1 - var(--tema) * 0.55);
-		/* Efecto lupa: el icono que está bajo el selector se ve más grande */
-		scale: calc(1.12 - var(--tema) * 0.3);
-		rotate: calc(var(--tema) * 90deg); /* los rayos giran al apagarse */
-	}
-
-	.luna {
-		left: calc(var(--hueco) + var(--recorrido) + var(--selector) / 2 - 8px);
-		opacity: calc(0.45 + var(--tema) * 0.55);
-		scale: calc(0.82 + var(--tema) * 0.3);
-		rotate: calc((1 - var(--tema)) * 30deg); /* se endereza al encenderse */
-		filter: drop-shadow(0 0 calc(var(--tema) * 6px) rgb(165 180 252 / 0.7));
-	}
-
-	/* --- Selector: una gota de cristal --- */
-	.selector {
-		position: absolute;
-		top: var(--hueco);
-		left: var(--hueco);
-		width: var(--selector);
-		height: var(--selector);
+		left: var(--margen);
+		width: var(--bola);
+		height: var(--bola);
 		border-radius: var(--radius-full);
-		background-color: var(--cristal-cuerpo);
 
-		/* Refracción: desenfoca un poco, satura y aclara lo que hay debajo */
-		-webkit-backdrop-filter: blur(0.6px) saturate(200%) brightness(1.08);
-		backdrop-filter: blur(0.6px) saturate(200%) brightness(1.08);
+		background: radial-gradient(
+			130% 130% at 35% 25%,
+			rgb(255 255 255 / 0.98),
+			rgb(255 255 255 / 0.86) 50%,
+			rgb(236 240 237 / 0.78) 100%
+		);
+		/* Lo poco que deja ver detrás, lo ve desenfocado: como un cristal real */
+		-webkit-backdrop-filter: blur(6px) saturate(160%);
+		backdrop-filter: blur(6px) saturate(160%);
 
-		/* Las capas de un cristal real, de dentro afuera: */
 		box-shadow:
-			inset 0 0 0 0.5px rgb(255 255 255 / 0.6), /* borde fino iluminado */
-			inset 0 1px 1.5px rgb(255 255 255 / 0.9), /* luz en el canto superior */
-			inset 0 -2px 3px rgb(0 0 0 / 0.1), /* grosor: el canto inferior oscurece */
-			inset 1.5px 0 2px rgb(255 110 200 / 0.16), /* dispersión: rosa a un lado... */
-			inset -1.5px 0 2px rgb(90 200 255 / 0.16), /* ...y azul al otro (como un prisma) */
-			0 1px 2px var(--cristal-sombra), /* sombra de contacto */
-			0 4px 12px var(--cristal-sombra), /* sombra ambiente */
-			0 0 14px var(--cristal-aura); /* halo en modo oscuro */
+			inset 0 0.5px 0 rgb(255 255 255 / 1), /* canto superior iluminado */
+			inset 0 -1px 1.5px rgb(0 0 0 / 0.07), /* grosor: el canto inferior */
+			inset 0 0 0 0.5px rgb(255 255 255 / 0.5),
+			0 0 0 0.5px rgb(0 0 0 / 0.04), /* separa la bola sobre fondos claros */
+			0 1px 1px rgb(0 0 0 / 0.1), /* sombra de contacto, nítida */
+			0 3px 8px rgb(0 0 0 / 0.16); /* sombra ambiente, suave */
 
-		/* Posición calculada desde --tema: sigue al dedo al arrastrar y se
-		   anima sola cuando --tema se anima al pulsar. */
-		translate: calc(var(--tema) * var(--recorrido)) 0;
+		translate: calc(var(--p) * var(--recorrido)) -50%;
 		scale: 1;
+
+		/* Nombre propio para las View Transitions: el navegador la trata como
+		   una pieza aparte y la DESLIZA de su posición antigua a la nueva. */
+		view-transition-name: bola-tema;
 		transition:
-			scale 380ms cubic-bezier(0.34, 1.4, 0.64, 1),
-			background-color 300ms var(--ease-out);
+			translate var(--duracion) var(--curva),
+			scale var(--duracion) var(--curva),
+			background var(--duracion) var(--curva),
+			box-shadow var(--duracion) var(--curva);
 	}
 
-	/* Reflejo especular: un arco de luz brillante en la parte superior */
-	.selector::before {
+	/* Reflejo especular: un óvalo de luz arriba, difuminado en los bordes */
+	.bola::before {
 		content: "";
 		position: absolute;
-		inset: 1px 3px auto;
-		height: 45%;
-		border-radius: var(--radius-full) var(--radius-full) 50% 50%;
-		background: linear-gradient(to bottom, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0));
-		opacity: 0.85;
-	}
-
-	/* Cáustica: la luz que atraviesa la gota se concentra en su base */
-	.selector::after {
-		content: "";
-		position: absolute;
-		inset: auto 15% 2px;
-		height: 30%;
+		top: 2px;
+		left: 50%;
+		width: 62%;
+		height: 38%;
 		border-radius: 50%;
-		background: radial-gradient(closest-side, rgb(255 255 255 / 0.55), transparent);
-		mix-blend-mode: soft-light;
+		translate: -50% 0;
+		background: radial-gradient(ellipse at 50% 20%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 70%);
+	}
+
+	/* Luz interna: el cristal concentra un poco de luz abajo (como una canica) */
+	.bola::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		background: radial-gradient(60% 40% at 50% 88%, rgb(255 255 255 / 0.55), transparent);
+	}
+
+	/* Mientras el JS mueve la bola, sin transición de posición: sigue al dedo */
+	.interruptor[data-manual] .bola,
+	.interruptor[data-manual] .relleno {
+		transition:
+			scale var(--duracion) var(--curva),
+			background var(--duracion) var(--curva),
+			box-shadow var(--duracion) var(--curva);
 	}
 
 	/* --- Microinteracciones --- */
 	@media (hover: hover) {
-		.interruptor:hover .selector {
-			scale: 1.07;
+		.interruptor:hover .bola {
+			scale: 1.05;
 		}
 	}
 
-	/* Al tocar o arrastrar, el selector se convierte en una LENTE de cristal:
-	   crece por encima de la pista y se vuelve casi transparente, dejando
-	   ver el icono de debajo aumentado. Así se comporta en iOS. */
-	.interruptor:active .selector,
-	.interruptor[data-arrastrando] .selector {
-		scale: 1.45 1.3;
-		background-color: color-mix(in srgb, var(--cristal-cuerpo) 25%, transparent);
+	/* Al pulsar o arrastrar, la bola se convierte en una LENTE: crece, se
+	   vuelve más transparente y deja ver la pista a través del cristal. */
+	.interruptor:active .bola,
+	.interruptor[data-arrastrando] .bola {
+		scale: 1.28 1.14;
+		background: radial-gradient(
+			130% 130% at 35% 25%,
+			rgb(255 255 255 / 0.55),
+			rgb(255 255 255 / 0.22) 55%,
+			rgb(255 255 255 / 0.12) 100%
+		);
+		box-shadow:
+			inset 0 0.5px 0 rgb(255 255 255 / 0.9),
+			inset 0 -1px 2px rgb(0 0 0 / 0.08),
+			inset 0 0 0 1px rgb(255 255 255 / 0.45),
+			0 0 0 0.5px rgb(0 0 0 / 0.04),
+			0 2px 3px rgb(0 0 0 / 0.1),
+			0 6px 14px rgb(0 0 0 / 0.18);
 	}
 
-	/* --- Movimiento reducido: sin rebotes, giros ni lente --- */
+	.interruptor:active .pista,
+	.interruptor[data-arrastrando] .pista {
+		scale: 0.97;
+	}
+
+	/* Foco con teclado: anillo alrededor de la pista */
+	.interruptor:focus-visible {
+		outline: none;
+	}
+	.interruptor:focus-visible .pista {
+		outline: var(--focus-ring-width, 2px) solid var(--color-focus);
+		outline-offset: 3px;
+	}
+
+	/* --- El velo del barrido (se crea con JS y vive en <body>: :global) --- */
+	:global(.velo-tema) {
+		--p: 0;
+		--suave: 1.2vw; /* frontera casi nítida: el difuminado lo pone el brillo */
+		/* Posición de la frontera: entra por la izquierda y sale por la derecha */
+		--borde: calc(var(--p) * (100vw + 2 * var(--suave)) - var(--suave));
+
+		position: fixed;
+		inset: 0;
+		z-index: 45; /* por encima de la página, por debajo del menú (50) */
+		display: none;
+		pointer-events: none;
+
+		/* invert + hue-rotate(180deg): aclara lo oscuro y oscurece lo claro,
+		   pero devuelve los colores a su tono (el verde sigue siendo verde). */
+		-webkit-backdrop-filter: invert(1) hue-rotate(180deg);
+		backdrop-filter: invert(1) hue-rotate(180deg);
+
+		/* Desde claro: el velo cubre la IZQUIERDA de la frontera (ahí ya es oscuro) */
+		-webkit-mask-image: linear-gradient(
+			90deg,
+			#000 calc(var(--borde) - var(--suave)),
+			transparent calc(var(--borde) + var(--suave))
+		);
+		mask-image: linear-gradient(
+			90deg,
+			#000 calc(var(--borde) - var(--suave)),
+			transparent calc(var(--borde) + var(--suave))
+		);
+	}
+
+	/* Desde oscuro: el velo cubre la DERECHA de la frontera (ahí aún es claro) */
+	:global(.velo-tema.desde-oscuro) {
+		-webkit-mask-image: linear-gradient(
+			90deg,
+			transparent calc(var(--borde) - var(--suave)),
+			#000 calc(var(--borde) + var(--suave))
+		);
+		mask-image: linear-gradient(
+			90deg,
+			transparent calc(var(--borde) - var(--suave)),
+			#000 calc(var(--borde) + var(--suave))
+		);
+	}
+
+	:global(.velo-tema.activo) {
+		display: block;
+	}
+
+	/* --- Movimiento reducido: cambia el color, pero nada se desliza ni crece --- */
 	@media (prefers-reduced-motion: reduce) {
-		.selector {
+		.bola,
+		.relleno,
+		.pista {
 			transition: none;
 		}
 
-		.sol,
-		.luna {
-			rotate: 0deg;
-		}
-
-		.interruptor:hover .selector,
-		.interruptor:active .selector,
-		.interruptor[data-arrastrando] .selector {
+		.interruptor:hover .bola,
+		.interruptor:active .bola,
+		.interruptor[data-arrastrando] .bola,
+		.interruptor:active .pista,
+		.interruptor[data-arrastrando] .pista {
 			scale: 1;
 		}
 	}

@@ -16,7 +16,7 @@ const secciones = [
 
 <footer class="site-footer">
 	<div class="inner">
-		<p class="lema">¿Tienes una oportunidad?<br /><span>Hablemos.</span></p>
+		<p class="lema" data-revelar>¿Tienes una oportunidad?<br /><em>Hablemos.</em></p>
 
 		<div class="columnas">
 			<nav aria-label="Secciones">
@@ -56,14 +56,10 @@ const secciones = [
 
 	.lema {
 		margin-bottom: var(--space-12);
-		font-family: var(--font-serif);
 		font-size: var(--text-3xl);
+		font-weight: 700;
 		line-height: 1.05;
 		letter-spacing: var(--tracking-tight);
-		color: var(--color-text-muted);
-	}
-
-	.lema span {
 		color: var(--color-text);
 	}
 

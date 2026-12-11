@@ -5,6 +5,7 @@
 import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import RevelarTexto from "../components/RevelarTexto.astro";
 import { withBase } from "../utils/paths";
 
 // Contrato del componente: qué props acepta y de qué tipo son.
@@ -28,8 +29,17 @@ const {
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="description" content={description} />
 		<meta name="generator" content={Astro.generator} />
-		<link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
+		<link rel="icon" href={withBase("/favicon.ico")} sizes="48x48" />
+		<link rel="icon" type="image/png" sizes="32x32" href={withBase("/favicon-32.png")} />
+		<link rel="icon" type="image/png" sizes="192x192" href={withBase("/favicon-192.png")} />
+		<link rel="apple-touch-icon" href={withBase("/apple-touch-icon.png")} />
 		<title>{title} | Iván Florido</title>
+
+		<!-- Satoshi, desde Fontshare. preconnect abre la conexión con el servidor
+		     de fuentes cuanto antes, para que la fuente llegue más rápido. -->
+		<link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+		<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
+		<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" />
 
 		<!--
 			Anti-parpadeo: decide el tema ANTES de que se pinte la página.
@@ -56,6 +66,7 @@ const {
 			<slot />
 		</main>
 		<Footer />
+		<RevelarTexto />
 	</body>
 </html>
 

@@ -1,4 +1,5 @@
 ---
+import Boton from "../Boton.astro";
 // Contacto: bloque final a dos paneles. A la izquierda, la invitación;
 // a la derecha, las formas de contacto. Los datos vienen de src/data/contacto.ts.
 import { cv, email, github, linkedin } from "../../data/contacto";
@@ -7,7 +8,7 @@ import { cv, email, github, linkedin } from "../../data/contacto";
 <section class="contacto" id="contacto" data-nav="contacto" aria-labelledby="contacto-titulo">
 	<div class="panel invitacion">
 		<span class="pildora">Trabajemos juntos</span>
-		<h2 id="contacto-titulo">¿Damos el siguiente paso?</h2>
+		<h2 id="contacto-titulo" data-revelar>¿Damos el siguiente <em>paso</em>?</h2>
 		<p>
 			Busco una empresa donde hacer las prácticas del CFGM de Sistemas Microinformáticos y Redes.
 			Si tienes una oportunidad, escríbeme.
@@ -17,9 +18,9 @@ import { cv, email, github, linkedin } from "../../data/contacto";
 	<div class="panel canales">
 		<!-- data-*: guardamos las dos partes del email; el script las une -->
 		<div class="email" data-usuario={email.usuario} data-dominio={email.dominio}>
-			<button class="boton-principal" type="button" data-accion="mostrar">Mostrar email</button>
+			<Boton data-accion="mostrar" icono>Mostrar email</Boton>
 			<a class="fila valor-email" data-email-enlace hidden></a>
-			<button class="boton-secundario" type="button" data-accion="copiar" hidden>Copiar email</button>
+			<Boton variante="secundario" data-accion="copiar" hidden>Copiar email</Boton>
 			<span class="aviso" role="status" aria-live="polite"></span>
 		</div>
 		<noscript><p class="fila">Activa JavaScript para ver el email o escríbeme por LinkedIn.</p></noscript>

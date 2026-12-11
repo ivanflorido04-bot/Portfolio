@@ -1,6 +1,17 @@
 ---
-// Portada: cinta de etiquetas en movimiento, titular a dos tonos y dos botones.
-const etiquetas = ["Sistemas", "Redes", "Desarrollo web", "Linux", "Windows Server", "Astro", "Git", "IA"];
+import Boton from "../Boton.astro";
+// Portada: cinta de iconos en movimiento, titular a dos tonos y dos botones.
+// Cada área lleva un icono de trazo (SVG de 24×24): mismo grosor y estilo para todos.
+const etiquetas = [
+	{ nombre: "Sistemas", icono: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>' },
+	{ nombre: "Redes", icono: '<rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2"/>' },
+	{ nombre: "Desarrollo web", icono: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>' },
+	{ nombre: "Linux", icono: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3M12 15h6"/>' },
+	{ nombre: "Windows Server", icono: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M7 6h.01M10 6h.01"/>' },
+	{ nombre: "Astro", icono: '<path d="M5 15c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/>' },
+	{ nombre: "Git", icono: '<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="7" r="2.5"/><path d="M6 7.5v9M18 9.5a6 6 0 0 1-6 6H8.5"/>' },
+	{ nombre: "IA", icono: '<path d="M11 3l1.8 4.7 4.7 1.8-4.7 1.8L11 16l-1.8-4.7L4.5 9.5l4.7-1.8z"/><path d="M18.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>' },
+];
 ---
 
 <section class="hero" id="inicio" data-nav="inicio">
@@ -8,16 +19,21 @@ const etiquetas = ["Sistemas", "Redes", "Desarrollo web", "Linux", "Windows Serv
 	     su ancho; al volver a empezar, la copia ocupa el lugar exacto del
 	     original y el salto no se nota. La cinta es decorativa: los lectores de pantalla leen
 	     la lista en el párrafo oculto. -->
-	<p class="sr-only">Áreas: {etiquetas.join(", ")}.</p>
+	<p class="sr-only">Áreas: {etiquetas.map((e) => e.nombre).join(", ")}.</p>
 	<div class="cinta aparecer" aria-hidden="true">
 		<ul class="cinta-pista">
-			{[...etiquetas, ...etiquetas].map((etiqueta) => <li>{etiqueta}</li>)}
+			{[...etiquetas, ...etiquetas].map((etiqueta) => (
+				<li title={etiqueta.nombre}>
+					<svg viewBox="0 0 24 24" set:html={etiqueta.icono} />
+				</li>
+			))}
 		</ul>
 	</div>
 
-	<h1 class="titular aparecer" style="--retraso: 100ms">
+	<!-- data-revelar="carga": las letras se encienden una a una al entrar -->
+	<h1 class="titular" data-revelar="carga">
 		<span class="tenue">Iván Florido,</span>
-		<span>sistemas, redes y web.</span>
+		<span>sistemas, redes y <em>web</em>.</span>
 	</h1>
 
 	<p class="lead aparecer" style="--retraso: 200ms">
@@ -25,8 +41,8 @@ const etiquetas = ["Sistemas", "Redes", "Desarrollo web", "Linux", "Windows Serv
 	</p>
 
 	<div class="botones aparecer" style="--retraso: 300ms">
-		<a class="boton-principal" href="#proyectos">Ver proyectos</a>
-		<a class="boton-secundario" href="#contacto">Contactar</a>
+		<Boton href="#proyectos" icono>Ver proyectos</Boton>
+		<Boton href="#contacto" variante="secundario">Contactar</Boton>
 	</div>
 </section>
 
@@ -42,7 +58,7 @@ const etiquetas = ["Sistemas", "Redes", "Desarrollo web", "Linux", "Windows Serv
 
 	/* --- Cinta de etiquetas --- */
 	.cinta {
-		width: min(100%, 28rem);
+		width: min(100%, 22rem);
 		overflow: hidden;
 		/* Los bordes se desvanecen: las etiquetas aparecen y desaparecen suavemente */
 		mask-image: linear-gradient(to right, transparent, black 20%, black 80%, transparent);
@@ -57,13 +73,25 @@ const etiquetas = ["Sistemas", "Redes", "Desarrollo web", "Linux", "Windows Serv
 		animation: desplazar 24s linear infinite;
 	}
 
+	/* Cada píldora es un círculo ajustado al icono, que va justo en el centro */
 	.cinta-pista li {
-		padding: var(--space-2) var(--space-4);
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
 		border-radius: var(--radius-full);
 		background-color: var(--color-surface-2);
-		font-size: var(--text-sm);
-		font-weight: 500;
-		white-space: nowrap;
+		color: var(--color-text);
+	}
+
+	.cinta-pista svg {
+		width: 1.3rem;
+		height: 1.3rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.7;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 
 	@keyframes desplazar {
