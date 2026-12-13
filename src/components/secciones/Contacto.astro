@@ -2,7 +2,7 @@
 import Boton from "../Boton.astro";
 // Contacto: bloque final a dos paneles. A la izquierda, la invitación;
 // a la derecha, las formas de contacto. Los datos vienen de src/data/contacto.ts.
-import { cv, email, github, linkedin } from "../../data/contacto";
+import { email, github, linkedin } from "../../data/contacto";
 ---
 
 <section class="contacto" id="contacto" data-nav="contacto" aria-labelledby="contacto-titulo">
@@ -33,10 +33,11 @@ import { cv, email, github, linkedin } from "../../data/contacto";
 			<span class="etiqueta">GitHub</span>
 			<span>ivanflorido04-bot ↗</span>
 		</a>
-		<a class="fila" href={cv} download>
-			<span class="etiqueta">CV</span>
-			<span>Descargar en PDF ↓</span>
-		</a>
+		<!-- No es un enlace: para unas prácticas, lo primero que mira una empresa es si estás cerca -->
+		<div class="fila">
+			<span class="etiqueta">Ubicación</span>
+			<span>Barcelona</span>
+		</div>
 	</div>
 </section>
 

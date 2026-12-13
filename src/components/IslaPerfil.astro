@@ -1,0 +1,45 @@
+---
+/* =============================================================================
+   IslaPerfil.astro — Píldora de perfil: foto redonda + nombre
+   Fija y limpia, como el perfil de una red social. Mide lo mismo que dos
+   líneas de texto (56 px de alto) y se ajusta sola al ancho del nombre.
+   ========================================================================== */
+import { Image } from "astro:assets";
+import foto from "../assets/perfil-ivan.jpg";
+---
+
+<div class="isla">
+	<!-- 44 px en pantalla; densities genera también la versión 2x (retina) -->
+	<Image class="avatar" src={foto} alt="Foto de Iván Florido" width={44} height={44} densities={[1, 2]} loading="eager" />
+	<span class="nombre">Iván Florido</span>
+</div>
+
+<style>
+	.isla {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.625rem;
+		height: 3.5rem;
+		padding: 0.375rem 1.125rem 0.375rem 0.375rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-full); /* píldora perfecta */
+		background-color: var(--color-surface);
+		box-shadow:
+			0 1px 2px rgb(0 0 0 / 0.06),
+			0 8px 24px rgb(0 0 0 / 0.08);
+	}
+
+	.avatar {
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		object-fit: cover;
+	}
+
+	.nombre {
+		font-size: 1.0625rem;
+		font-weight: 600;
+		letter-spacing: -0.01em;
+		white-space: nowrap;
+	}
+</style>

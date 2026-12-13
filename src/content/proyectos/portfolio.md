@@ -12,6 +12,14 @@ tecnologias:
 repositorio: https://github.com/ivanflorido04-bot/Portfolio
 web: https://ivanflorido04-bot.github.io/Portfolio/
 destacado: true
+captura:
+  src: ./capturas/portfolio.webp
+  alt: Portada del portfolio en modo oscuro, con el titular y los botones
+puntos:
+  - Astro genera HTML estático, así que carga rápido y solo usa JavaScript donde hace falta.
+  - Los proyectos son archivos Markdown con un esquema validado; el carrusel es una isla de Vue.
+  - Tema claro y oscuro con variables CSS y un interruptor de cristal que se puede arrastrar.
+  - Se publica solo en GitHub Pages con GitHub Actions en cada git push.
 ---
 
 ## El objetivo
@@ -33,3 +41,4 @@ Aprender desarrollo web de verdad construyendo algo real: una web para presentar
 - A desarrollar en la nube con **GitHub Codespaces** y en local con Node.js.
 - A usar la **IA como herramienta de trabajo**, con Claude Code y ChatGPT, entendiendo y revisando cada cambio.
 - A diagnosticar errores leyendo los mensajes: archivos que no existen, rutas relativas y absolutas, el PATH y problemas de CSS como el apilamiento de capas.
+

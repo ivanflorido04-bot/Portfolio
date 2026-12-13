@@ -73,3 +73,14 @@ export const idiomas = [
 	{ idioma: "Catalán", nivel: "Nativo" },
 	{ idioma: "Inglés", nivel: "B1+" },
 ];
+
+// Recorrido: de dónde vengo, dónde estoy y adónde voy (sección "Sobre mí").
+// "estado": hecho, ahora o futuro. Cuando avances, cambia el estado aquí y
+// la línea de tiempo se actualiza sola.
+export const recorrido = [
+	{ estado: "hecho", cuando: "2021 – 2025", titulo: "ESO", detalle: "San Gabriel, Ripollet" },
+	{ estado: "ahora", cuando: "2025 – actualidad", titulo: "CFGM Sistemas Microinformáticos y Redes", detalle: "Centro Monlau" },
+	{ estado: "futuro", cuando: "Lo siguiente", titulo: "Prácticas en empresa", detalle: "Soporte técnico, sistemas, redes o desarrollo web" },
+	{ estado: "futuro", cuando: "Después", titulo: "Grado Superior de Ciberseguridad", detalle: "" },
+	{ estado: "futuro", cuando: "Más adelante", titulo: "Grado en Informática", detalle: "" },
+] as const;

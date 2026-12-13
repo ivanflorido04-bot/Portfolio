@@ -247,21 +247,14 @@
 		display: none;
 	}
 
-	/* --- Pista: cristal oscuro, ligeramente HUNDIDO ---
-	   La luz viene de arriba: el borde superior interior queda en sombra y el
-	   inferior recibe un reflejo fino. Así parece una ranura, no un dibujo plano. */
+	/* --- Pista: sólida y limpia (sin cristal) --- */
 	.pista {
 		position: relative;
 		width: var(--ancho);
 		height: var(--alto);
 		border-radius: var(--radius-full);
 		background-color: var(--pista-off);
-		-webkit-backdrop-filter: blur(8px) saturate(140%);
-		backdrop-filter: blur(8px) saturate(140%);
-		box-shadow:
-			inset 0 1px 2px rgb(0 0 0 / 0.22), /* profundidad arriba */
-			inset 0 -0.5px 0 rgb(255 255 255 / 0.14), /* reflejo abajo */
-			inset 0 0 0 0.5px rgb(255 255 255 / 0.06); /* borde fino, casi invisible */
+		box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12); /* un poco de profundidad */
 		transition: scale var(--duracion) var(--curva);
 	}
 
@@ -271,21 +264,15 @@
 		position: absolute;
 		inset: 0;
 		border-radius: inherit;
-		background: linear-gradient(
-			to bottom,
-			color-mix(in oklab, var(--pista-on), white 12%),
-			var(--pista-on)
-		);
-		box-shadow:
-			inset 0 1px 2px rgb(0 0 0 / 0.12),
-			inset 0 -0.5px 0 rgb(255 255 255 / 0.3);
+		background-color: var(--pista-on);
 		opacity: var(--p);
 		transition: opacity var(--duracion) var(--curva);
 	}
 
-	/* --- La bola: el protagonista ---
-	   Un disco de cristal grueso: casi blanco en el centro, más transparente
-	   hacia el canto, con un borde de luz arriba y sombra de contacto debajo. */
+	/* --- La bola: blanca y sólida, con una sombra suave ---
+	   Sin desenfoque de fondo (backdrop-filter): además de no gustar, al
+	   cambiar de tema el navegador "fotografiaba" ese fondo difuminado y se
+	   veía un cuadrado gris detrás de la bola. */
 	.bola {
 		position: absolute;
 		top: 50%;
@@ -293,24 +280,11 @@
 		width: var(--bola);
 		height: var(--bola);
 		border-radius: var(--radius-full);
-
-		background: radial-gradient(
-			130% 130% at 35% 25%,
-			rgb(255 255 255 / 0.98),
-			rgb(255 255 255 / 0.86) 50%,
-			rgb(236 240 237 / 0.78) 100%
-		);
-		/* Lo poco que deja ver detrás, lo ve desenfocado: como un cristal real */
-		-webkit-backdrop-filter: blur(6px) saturate(160%);
-		backdrop-filter: blur(6px) saturate(160%);
-
+		background-color: #ffffff;
 		box-shadow:
-			inset 0 0.5px 0 rgb(255 255 255 / 1), /* canto superior iluminado */
-			inset 0 -1px 1.5px rgb(0 0 0 / 0.07), /* grosor: el canto inferior */
-			inset 0 0 0 0.5px rgb(255 255 255 / 0.5),
 			0 0 0 0.5px rgb(0 0 0 / 0.04), /* separa la bola sobre fondos claros */
-			0 1px 1px rgb(0 0 0 / 0.1), /* sombra de contacto, nítida */
-			0 3px 8px rgb(0 0 0 / 0.16); /* sombra ambiente, suave */
+			0 1px 2px rgb(0 0 0 / 0.14),
+			0 3px 8px rgb(0 0 0 / 0.12);
 
 		translate: calc(var(--p) * var(--recorrido)) -50%;
 		scale: 1;
@@ -320,40 +294,13 @@
 		view-transition-name: bola-tema;
 		transition:
 			translate var(--duracion) var(--curva),
-			scale var(--duracion) var(--curva),
-			background var(--duracion) var(--curva),
-			box-shadow var(--duracion) var(--curva);
-	}
-
-	/* Reflejo especular: un óvalo de luz arriba, difuminado en los bordes */
-	.bola::before {
-		content: "";
-		position: absolute;
-		top: 2px;
-		left: 50%;
-		width: 62%;
-		height: 38%;
-		border-radius: 50%;
-		translate: -50% 0;
-		background: radial-gradient(ellipse at 50% 20%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 70%);
-	}
-
-	/* Luz interna: el cristal concentra un poco de luz abajo (como una canica) */
-	.bola::after {
-		content: "";
-		position: absolute;
-		inset: 0;
-		border-radius: inherit;
-		background: radial-gradient(60% 40% at 50% 88%, rgb(255 255 255 / 0.55), transparent);
+			scale var(--duracion) var(--curva);
 	}
 
 	/* Mientras el JS mueve la bola, sin transición de posición: sigue al dedo */
 	.interruptor[data-manual] .bola,
 	.interruptor[data-manual] .relleno {
-		transition:
-			scale var(--duracion) var(--curva),
-			background var(--duracion) var(--curva),
-			box-shadow var(--duracion) var(--curva);
+		transition: scale var(--duracion) var(--curva);
 	}
 
 	/* --- Microinteracciones --- */
@@ -363,24 +310,10 @@
 		}
 	}
 
-	/* Al pulsar o arrastrar, la bola se convierte en una LENTE: crece, se
-	   vuelve más transparente y deja ver la pista a través del cristal. */
+	/* Al pulsar o arrastrar, la bola se estira un poco a lo ancho (como en iOS) */
 	.interruptor:active .bola,
 	.interruptor[data-arrastrando] .bola {
-		scale: 1.28 1.14;
-		background: radial-gradient(
-			130% 130% at 35% 25%,
-			rgb(255 255 255 / 0.55),
-			rgb(255 255 255 / 0.22) 55%,
-			rgb(255 255 255 / 0.12) 100%
-		);
-		box-shadow:
-			inset 0 0.5px 0 rgb(255 255 255 / 0.9),
-			inset 0 -1px 2px rgb(0 0 0 / 0.08),
-			inset 0 0 0 1px rgb(255 255 255 / 0.45),
-			0 0 0 0.5px rgb(0 0 0 / 0.04),
-			0 2px 3px rgb(0 0 0 / 0.1),
-			0 6px 14px rgb(0 0 0 / 0.18);
+		scale: 1.15 1;
 	}
 
 	.interruptor:active .pista,

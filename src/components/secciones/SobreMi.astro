@@ -1,0 +1,225 @@
+---
+// Sobre mí: quién soy en una frase y mi recorrido en una línea de tiempo
+// (de dónde vengo, dónde estoy ahora y adónde voy). Sustituye a las antiguas
+// "Preguntas frecuentes": cuenta lo mismo, pero como lo leería una empresa.
+import Seccion from "../Seccion.astro";
+import Boton from "../Boton.astro";
+import { idiomas, recorrido } from "../../data/perfil";
+import { cv } from "../../data/contacto";
+---
+
+<Seccion id="sobre-mi" titulo="Sobre" enfasis="mí" nav="sobre-mi">
+	<div class="rejilla">
+		<!-- Columna 1: presentación -->
+		<div class="presentacion">
+			<p class="eyebrow">Quién soy</p>
+			<!-- data-revelar: las letras se rellenan al hacer scroll, como los títulos -->
+			<p class="declaracion lema" data-revelar>
+				Me apasiona la informática, me adapto rápido y tengo ganas de aprender cada día. Ahora busco una
+				empresa donde hacer mis <em>prácticas</em>.
+			</p>
+
+			<dl class="idiomas">
+				{idiomas.map((i) => (
+					<div>
+						<dt>{i.idioma}</dt>
+						<dd>{i.nivel}</dd>
+					</div>
+				))}
+			</dl>
+
+			<Boton href={cv} variante="secundario" icono download>Descargar CV</Boton>
+		</div>
+
+		<!-- Columna 2: recorrido -->
+		<div class="recorrido">
+			<p class="eyebrow">Mi recorrido</p>
+			<ol class="linea" data-linea>
+				{recorrido.map((paso, i) => (
+					<li class={`paso ${paso.estado}`} style={`--i: ${i}`} aria-current={paso.estado === "ahora" ? "step" : undefined}>
+						<span class="marca" aria-hidden="true"></span>
+						<span class="cuando">{paso.cuando}</span>
+						<span class="titulo">{paso.titulo}</span>
+						{paso.detalle && <span class="detalle">{paso.detalle}</span>}
+					</li>
+				))}
+			</ol>
+		</div>
+	</div>
+</Seccion>
+
+<style>
+	.rejilla {
+		display: grid;
+		gap: var(--space-12);
+	}
+
+	@media (min-width: 48rem) {
+		.rejilla {
+			grid-template-columns: 1.15fr 1fr;
+			gap: var(--space-16);
+			align-items: start;
+		}
+	}
+
+	/* --- Presentación --- */
+	.presentacion {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-6);
+	}
+
+	.declaracion {
+		font-size: var(--text-xl);
+		font-weight: 500;
+		line-height: 1.35;
+		letter-spacing: var(--tracking-tight);
+		color: var(--color-text);
+	}
+
+	/* Idiomas en una línea: idioma arriba, nivel debajo, separados por aire */
+	.idiomas {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-8);
+		margin: 0;
+	}
+
+	.idiomas dt {
+		font-weight: 600;
+	}
+
+	.idiomas dd {
+		margin: 0;
+		font-size: var(--text-sm);
+		color: var(--color-text-muted);
+	}
+
+	/* --- Línea de tiempo ---
+	   Una línea vertical fina con una marca por paso. El paso actual tiene la
+	   marca rellena; los que vendrán, hueca y con la línea a trazos. */
+	.recorrido .eyebrow {
+		margin-bottom: var(--space-6);
+	}
+
+	.linea {
+		position: relative;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.paso {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
+		padding: 0 0 var(--space-6) var(--space-8);
+	}
+
+	/* Tramo de línea que baja desde cada marca hasta la siguiente */
+	.paso:not(:last-child)::before {
+		content: "";
+		position: absolute;
+		top: 0.875rem;
+		bottom: -0.375rem;
+		left: 0.3125rem;
+		border-left: 1.5px solid var(--color-border);
+	}
+
+	.paso.ahora::before,
+	.paso.futuro::before {
+		border-left-style: dashed;
+	}
+
+	.marca {
+		position: absolute;
+		top: 0.375rem;
+		left: 0;
+		width: 0.75rem;
+		height: 0.75rem;
+		border: 1.5px solid var(--color-text-muted);
+		border-radius: 50%;
+		background-color: var(--color-bg);
+	}
+
+	.hecho .marca {
+		border-color: var(--color-text-muted);
+		background-color: var(--color-text-muted);
+	}
+
+	/* El paso actual: marca rellena del color del texto y un aro suave */
+	.ahora .marca {
+		border-color: var(--color-text);
+		background-color: var(--color-text);
+		box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-text) 12%, transparent);
+	}
+
+	.cuando {
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: var(--tracking-wide);
+		text-transform: uppercase;
+		color: var(--color-text-muted);
+	}
+
+	.ahora .cuando {
+		color: var(--color-primary);
+	}
+
+	.titulo {
+		font-weight: 600;
+		line-height: 1.35;
+	}
+
+	.futuro .titulo {
+		color: var(--color-text-muted);
+	}
+
+	.detalle {
+		font-size: var(--text-sm);
+		color: var(--color-text-muted);
+	}
+
+	/* --- Entrada: los pasos aparecen uno tras otro al llegar con el scroll.
+	   Solo si hay JavaScript (:root[data-theme]); sin él se ven sin más. --- */
+	:global(:root[data-theme]) .linea:not(.visible) .paso {
+		opacity: 0;
+		translate: 0 8px;
+	}
+
+	.linea.visible .paso {
+		transition:
+			opacity 600ms ease-out,
+			translate 700ms cubic-bezier(0.32, 0.72, 0, 1);
+		transition-delay: calc(var(--i) * 110ms);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		:global(:root[data-theme]) .linea:not(.visible) .paso {
+			opacity: 1;
+			translate: none;
+		}
+		.linea.visible .paso {
+			transition: none;
+		}
+	}
+</style>
+
+<script>
+	// Cuando la línea de tiempo entra en pantalla, se marca como visible (una vez)
+	const linea = document.querySelector<HTMLElement>("[data-linea]");
+	if (linea) {
+		const observador = new IntersectionObserver(
+			([entrada]) => {
+				if (entrada.isIntersecting) {
+					linea.classList.add("visible");
+					observador.disconnect();
+				}
+			},
+			{ threshold: 0.25 },
+		);
+		observador.observe(linea);
+	}
+</script>

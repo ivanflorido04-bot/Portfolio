@@ -21,7 +21,6 @@
 		const copia = document.createElement("span");
 		copia.className = "sr-only";
 		const clon = elemento.cloneNode(true) as HTMLElement;
-		clon.querySelectorAll(".contador").forEach((c) => c.remove()); // el contador ya se lee aparte
 		copia.textContent = clon.textContent!.replace(/\s+/g, " ").trim();
 
 		const recorrer = (nodo: Node) => {
@@ -47,8 +46,8 @@
 						fragmento.append(palabra);
 					}
 					hijo.replaceWith(fragmento);
-				} else if (hijo instanceof HTMLElement && !hijo.matches(".contador, .sr-only, br")) {
-					recorrer(hijo); // entra en <em>, <span>... (el contador se queda como está)
+				} else if (hijo instanceof HTMLElement && !hijo.matches(".sr-only, br")) {
+					recorrer(hijo); // entra en <em>, <span>...
 				}
 			}
 		};

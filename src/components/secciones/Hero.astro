@@ -1,5 +1,6 @@
 ---
 import Boton from "../Boton.astro";
+import IslaPerfil from "../IslaPerfil.astro";
 // Portada: cinta de iconos en movimiento, titular a dos tonos y dos botones.
 // Cada área lleva un icono de trazo (SVG de 24×24): mismo grosor y estilo para todos.
 const etiquetas = [
@@ -32,13 +33,16 @@ const etiquetas = [
 
 	<!-- data-revelar="carga": las letras se encienden una a una al entrar -->
 	<h1 class="titular" data-revelar="carga">
-		<span class="tenue">Iván Florido,</span>
-		<span>sistemas, redes y <em>web</em>.</span>
+		<span class="tenue">Sistemas, redes, IA</span>
+		<span>y desarrollo <em>web</em>.</span>
 	</h1>
 
-	<p class="lead aparecer" style="--retraso: 200ms">
-		Estudiante de SMR en Monlau. Busco empresa para hacer las prácticas.
-	</p>
+	<!-- Píldora de perfil: foto + nombre -->
+	<div class="aparecer" style="--retraso: 200ms">
+		<IslaPerfil />
+	</div>
+	<!-- La frase de antes sigue para Google y lectores de pantalla -->
+	<p class="sr-only">Estudiante de SMR en Monlau. Busco empresa para hacer las prácticas.</p>
 
 	<div class="botones aparecer" style="--retraso: 300ms">
 		<Boton href="#proyectos" icono>Ver proyectos</Boton>
@@ -114,11 +118,6 @@ const etiquetas = [
 		color: var(--color-text-muted);
 	}
 
-	.lead {
-		max-width: 30rem;
-		font-size: var(--text-lg);
-		color: var(--color-text-muted);
-	}
 
 	.botones {
 		display: flex;

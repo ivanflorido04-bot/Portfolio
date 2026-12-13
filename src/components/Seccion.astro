@@ -1,6 +1,7 @@
 ---
-// Sección reutilizable: título en serif con un contador opcional, como
-// "Proyectos ⁽¹⁾", seguido de una línea fina. Todas las secciones de la
+// Sección reutilizable: título (con una palabra opcional en cursiva serif)
+// seguido de una línea fina. Sin números ni contadores junto al título:
+// norma de diseño de la web, para mantenerla limpia. Todas las secciones de la
 // página la usan, así que el diseño es coherente y se cambia en un solo sitio.
 interface Props {
 	/** Ancla de la sección: la URL #id lleva hasta aquí */
@@ -8,20 +9,17 @@ interface Props {
 	titulo: string;
 	/** Palabra final resaltada en Instrument Serif cursiva (opcional) */
 	enfasis?: string;
-	/** Número de elementos que se muestra junto al título (opcional) */
-	contador?: number;
 	/** A qué icono del menú pertenece (para marcarlo al hacer scroll) */
 	nav: string;
 }
 
-const { id, titulo, enfasis, contador, nav } = Astro.props;
+const { id, titulo, enfasis, nav } = Astro.props;
 ---
 
 <section class="seccion" id={id} data-nav={nav} aria-labelledby={`${id}-titulo`}>
 	<header class="cabecera">
 		<h2 id={`${id}-titulo`} data-revelar>
 			{titulo}{enfasis && <> <em>{enfasis}</em></>}
-			{contador !== undefined && <sup class="contador" aria-label={`${contador} elementos`}>({contador})</sup>}
 		</h2>
 		<span class="linea" aria-hidden="true"></span>
 	</header>
@@ -46,14 +44,6 @@ const { id, titulo, enfasis, contador, nav } = Astro.props;
 		line-height: 1.1;
 	}
 
-	.contador {
-		margin-left: 0.15em;
-		font-family: var(--font-sans);
-		font-size: 0.75rem;
-		letter-spacing: 0;
-		color: var(--color-text-muted);
-		vertical-align: super;
-	}
 
 	/* La línea ocupa todo el espacio que deja libre el título */
 	.linea {
